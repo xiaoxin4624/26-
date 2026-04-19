@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新老面价底价测算工具</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:#f4f7fb; color:#1f2937; }
+    .wrap { max-width:1120px; margin:0 auto; padding:12px; }
+    .header h1 { margin:0 0 6px; font-size:22px; }
+    .header p { margin:0; color:#6b7280; font-size:12px; line-height:1.5; }
+    .grid { display:grid; grid-template-columns:1fr; gap:12px; }
+    .card { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:12px; box-shadow:0 4px 12px rgba(15,23,42,.04); }
+    .card h2 { margin:0 0 10px; font-size:15px; }
+    .inline-2, .inline-3 { display:grid; gap:8px; }
+    .inline-2 { grid-template-columns:1fr 1fr; }
+    .inline-3 { grid-template-columns:1fr 1fr 1fr; }
+    .field { margin-bottom:8px; }
+    .field label { display:block; margin-bottom:4px; font-size:12px; font-weight:600; }
+    .field input { width:100%; border:1px solid #d1d5db; border-radius:10px; padding:9px 10px; font-size:14px; outline:none; }
+    .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .btn { border:none; border-radius:10px; padding:9px 12px; font-size:13px; font-weight:600; cursor:pointer; }
+    .btn-primary { background:#2563eb; color:#fff; }
+    .btn-secondary { background:#e5e7eb; color:#111827; }
+    .muted { color:#6b7280; font-size:12px; line-height:1.5; }
+    .topline { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; line-height:1.5; }
+    .topline span { white-space:nowrap; }
+    .blockline { padding:9px 10px; background:#f8fafc; border:1px solid #e5e7eb; border-radius:10px; font-size:13px; line-height:1.7; margin-top:8px; word-break:break-word; }
+    .pricebox { margin-top:8px; padding:9px 10px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; font-size:14px; font-weight:700; }
+    .warnbox { margin-top:8px; padding:9px 10px; background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; font-size:13px; }
+    table { width:100%; border-collapse:collapse; margin-top:6px; }
+    th, td { border-bottom:1px solid #e5e7eb; padding:8px 6px; text-align:left; font-size:12px; vertical-align:top; }
+    th { background:#f9fafb; }
+    .notice { margin-top:8px; padding:10px 12px; border-radius:10px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:12px; line-height:1.6; }
+    @media (max-width: 860px) {
+      .inline-2, .inline-3 { grid-template-columns:1fr; }
+      .wrap { padding:10px; }
+      .header h1 { font-size:20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>新老面价底价测算工具</h1>
+      <p>已更新为你最新上传的 Excel 数据。界面保留老面价、新面价、渠道抵减折扣、特惠折扣、赠送抵减折扣，并新增面积、单价、相对26年党委会底价亏损。</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>测算输入区</h2>
+        <div class="inline-2">
+          <div class="field">
+            <label for="buildingNo">楼栋</label>
+            <input id="buildingNo" type="text" placeholder="例如：8" />
+          </div>
+          <div class="field">
+            <label for="roomNo">房号</label>
+            <input id="roomNo" type="text" placeholder="例如：1703" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="highNetDiscount">高净值及员工折扣</label>
+          <input id="highNetDiscount" type="number" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="specialDiscount">特惠折扣（仅老面价）</label>
+          <input id="specialDiscount" type="number" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="channelDiscount">渠道抵减折扣</label>
+          <input id="channelDiscount" type="number" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="giftDeduction">赠送抵减折扣（万）</label>
+          <input id="giftDeduction" type="number" step="1" value="0" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="generateBtn">生成底价</button>
+          <button class="btn btn-secondary" id="resetBtn">重置</button>
+        </div>
+        <div class="notice">
+          折扣输入支持两种格式：输入 98 自动按 0.98 计算；也可直接输入 0.98。<br>
+          开盘折扣：0.98 × 0.98 × 0.98 × 0.98 × 0.97 × 0.99。<br>
+          老面价：开盘折扣 × 0.99。<br>
+          新面价18楼以上：开盘折扣。<br>
+          新面价18楼以下：开盘折扣 × 0.99 × 0.99 × 0.98 × 0.98；7栋 19–35 层新面价也按这一套执行。<br>
+          7栋老底价：18楼以下 = 开盘折扣 × 0.99 × 0.99 × 0.98 × 0.98；19–35层 = 开盘折扣 × 0.98（高净值） - 20万（赠送折扣）；35层以上 = 开盘折扣。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>结果区</h2>
+        <div id="resultContent" class="muted">点击“生成底价”后，这里会显示面积、面价、底价、单价、党委会底价与亏损。</div>
+      </div>
+
+      <div class="card">
+        <h2>房号对比区（最多3套）</h2>
+        <div class="inline-3">
+          <div>
+            <div class="inline-2">
+              <div class="field">
+                <label for="compare1Building">楼栋1</label>
+                <input id="compare1Building" type="text" placeholder="例如：8" />
+              </div>
+              <div class="field">
+                <label for="compare1Room">房号1</label>
+                <input id="compare1Room" type="text" placeholder="例如：1703" />
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="inline-2">
+              <div class="field">
+                <label for="compare2Building">楼栋2</label>
+                <input id="compare2Building" type="text" placeholder="例如：8" />
+              </div>
+              <div class="field">
+                <label for="compare2Room">房号2</label>
+                <input id="compare2Room" type="text" placeholder="例如：1803" />
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="inline-2">
+              <div class="field">
+                <label for="compare3Building">楼栋3</label>
+                <input id="compare3Building" type="text" placeholder="例如：7" />
+              </div>
+              <div class="field">
+                <label for="compare3Room">房号3</label>
+                <input id="compare3Room" type="text" placeholder="例如：1901" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="compareBtn">生成对比</button>
+        </div>
+        <div id="compareContent" class="muted">输入房号后可横向比较最多 3 套房的老底价、新底价、单价和优惠金额。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_TABLE = [{"buildingNo": "6栋", "roomNo": "4301", "area": 144.4465, "oldPrice": 8838826, "newPrice": 8838827, "innerBottom": 7828992, "partyBottom": 7750702}, {"buildingNo": "6栋", "roomNo": "4201", "area": 144.4465, "oldPrice": 8748691, "newPrice": 8837064, "innerBottom": 7827430, "partyBottom": 7749155}, {"buildingNo": "6栋", "roomNo": "4101", "area": 144.4465, "oldPrice": 8716046, "newPrice": 8716048, "innerBottom": 7720240, "partyBottom": 7643037}, {"buildingNo": "6栋", "roomNo": "4001", "area": 144.4465, "oldPrice": 8683401, "newPrice": 8683403, "innerBottom": 7691325, "partyBottom": 7614411}, {"buildingNo": "6栋", "roomNo": "3901", "area": 144.4465, "oldPrice": 8650612, "newPrice": 8650614, "innerBottom": 7662282, "partyBottom": 7585659}, {"buildingNo": "6栋", "roomNo": "3801", "area": 144.4465, "oldPrice": 8617967, "newPrice": 8617968, "innerBottom": 7633366, "partyBottom": 7557032}, {"buildingNo": "6栋", "roomNo": "3701", "area": 144.4465, "oldPrice": 8585322, "newPrice": 8585323, "innerBottom": 7604451, "partyBottom": 7528406}, {"buildingNo": "6栋", "roomNo": "3601", "area": 144.4465, "oldPrice": 8552677, "newPrice": 8552679, "innerBottom": 7575536, "partyBottom": 7499780}, {"buildingNo": "6栋", "roomNo": "3501", "area": 144.4465, "oldPrice": 8519888, "newPrice": 8519890, "innerBottom": 7546493, "partyBottom": 7471028}, {"buildingNo": "6栋", "roomNo": "3401", "area": 144.4465, "oldPrice": 8454598, "newPrice": 8454599, "innerBottom": 7488662, "partyBottom": 7413775}, {"buildingNo": "6栋", "roomNo": "3301", "area": 144.4465, "oldPrice": 8487243, "newPrice": 8317500, "innerBottom": 7367226, "partyBottom": 7367226}, {"buildingNo": "6栋", "roomNo": "3201", "area": 144.4465, "oldPrice": 8454598, "newPrice": 8454599, "innerBottom": 7488662, "partyBottom": 7413775}, {"buildingNo": "6栋", "roomNo": "3101", "area": 144.4465, "oldPrice": 8421953, "newPrice": 8421955, "innerBottom": 7459747, "partyBottom": 7385149}, {"buildingNo": "6栋", "roomNo": "3001", "area": 144.4465, "oldPrice": 8389164, "newPrice": 8389167, "innerBottom": 7430705, "partyBottom": 7356397}, {"buildingNo": "6栋", "roomNo": "2801", "area": 144.3991, "oldPrice": 8272047, "newPrice": 8106607, "innerBottom": 7180428, "partyBottom": 7180428}, {"buildingNo": "6栋", "roomNo": "2701", "area": 144.3991, "oldPrice": 8247643, "newPrice": 8247644, "innerBottom": 7305351, "partyBottom": 7305351}, {"buildingNo": "6栋", "roomNo": "2601", "area": 144.3991, "oldPrice": 8223096, "newPrice": 8140866, "innerBottom": 7210773, "partyBottom": 7210773}, {"buildingNo": "6栋", "roomNo": "2501", "area": 144.3991, "oldPrice": 8198548, "newPrice": 8198550, "innerBottom": 7261866, "partyBottom": 7189247}, {"buildingNo": "6栋", "roomNo": "2401", "area": 144.3991, "oldPrice": 8141366, "newPrice": 8141368, "innerBottom": 7211217, "partyBottom": 7139104}, {"buildingNo": "6栋", "roomNo": "2301", "area": 144.3991, "oldPrice": 8174144, "newPrice": 8174145, "innerBottom": 7240250, "partyBottom": 5734278}, {"buildingNo": "6栋", "roomNo": "2201", "area": 144.3991, "oldPrice": 8149596, "newPrice": 8149597, "innerBottom": 7218506, "partyBottom": 5717057}, {"buildingNo": "6栋", "roomNo": "2101", "area": 144.3991, "oldPrice": 8125049, "newPrice": 8125050, "innerBottom": 7196764, "partyBottom": 7196764}, {"buildingNo": "6栋", "roomNo": "2001", "area": 144.3991, "oldPrice": 8018915, "newPrice": 8018916, "innerBottom": 7102756, "partyBottom": 7102756}, {"buildingNo": "6栋", "roomNo": "1901", "area": 144.3991, "oldPrice": 7994367, "newPrice": 7994368, "innerBottom": 7081012, "partyBottom": 7081012}, {"buildingNo": "6栋", "roomNo": "1801", "area": 144.3991, "oldPrice": 7937185, "newPrice": 6953719, "innerBottom": 5797635, "partyBottom": 5568048}, {"buildingNo": "6栋", "roomNo": "1701", "area": 144.3991, "oldPrice": 7969820, "newPrice": 6982309, "innerBottom": 5821472, "partyBottom": 5590941}, {"buildingNo": "8栋", "roomNo": "1601", "area": 185.3234, "oldPrice": 12892022, "newPrice": 11739558, "innerBottom": 9787809, "partyBottom": 9496132}, {"buildingNo": "8栋", "roomNo": "1301", "area": 185.4253, "oldPrice": 12563491, "newPrice": 11440396, "innerBottom": 9538384, "partyBottom": 9254139}, {"buildingNo": "8栋", "roomNo": "1401", "area": 185.4253, "oldPrice": 12521585, "newPrice": 11402235, "innerBottom": 9506568, "partyBottom": 9223272}, {"buildingNo": "8栋", "roomNo": "1201", "area": 185.4253, "oldPrice": 12521585, "newPrice": 10859273, "innerBottom": 9053875, "partyBottom": 8784068}, {"buildingNo": "8栋", "roomNo": "1101", "area": 185.4253, "oldPrice": 12479494, "newPrice": 10822769, "innerBottom": 9023440, "partyBottom": 8754541}, {"buildingNo": "8栋", "roomNo": "1001", "area": 185.4253, "oldPrice": 12437587, "newPrice": 10786426, "innerBottom": 8993139, "partyBottom": 8725142}, {"buildingNo": "8栋", "roomNo": "901", "area": 185.4253, "oldPrice": 12269778, "newPrice": 10640895, "innerBottom": 8871803, "partyBottom": 8607422}, {"buildingNo": "8栋", "roomNo": "1603", "area": 185.3234, "oldPrice": 12263035, "newPrice": 11166798, "innerBottom": 9310273, "partyBottom": 9032826}, {"buildingNo": "8栋", "roomNo": "801", "area": 185.4253, "oldPrice": 12101968, "newPrice": 10495362, "innerBottom": 8750466, "partyBottom": 8489701}, {"buildingNo": "8栋", "roomNo": "701", "area": 185.4253, "oldPrice": 11934158, "newPrice": 10349830, "innerBottom": 8629129, "partyBottom": 8371980}, {"buildingNo": "8栋", "roomNo": "1403", "area": 185.4253, "oldPrice": 11892066, "newPrice": 10828991, "innerBottom": 9028628, "partyBottom": 8759574}, {"buildingNo": "8栋", "roomNo": "1203", "area": 185.4253, "oldPrice": 11892066, "newPrice": 10313326, "innerBottom": 8598694, "partyBottom": 8342452}, {"buildingNo": "8栋", "roomNo": "1003", "area": 185.4253, "oldPrice": 11808254, "newPrice": 10240640, "innerBottom": 8538092, "partyBottom": 8283656}, {"buildingNo": "8栋", "roomNo": "601", "area": 185.4253, "oldPrice": 11766348, "newPrice": 10204298, "innerBottom": 8507792, "partyBottom": 8254259}, {"buildingNo": "6栋", "roomNo": "4303", "area": 129.085, "oldPrice": 8384974, "newPrice": 8384976, "innerBottom": 7426993, "partyBottom": 7352723}, {"buildingNo": "6栋", "roomNo": "4302", "area": 130.0478, "oldPrice": 7445497, "newPrice": 7445499, "innerBottom": 6594851, "partyBottom": 6528902}, {"buildingNo": "6栋", "roomNo": "4102", "area": 130.0478, "oldPrice": 7445497, "newPrice": 7296589, "innerBottom": 6462954, "partyBottom": 6462954}, {"buildingNo": "6栋", "roomNo": "4002", "area": 130.0478, "oldPrice": 7427940, "newPrice": 7279382, "innerBottom": 6447713, "partyBottom": 6447713}, {"buildingNo": "6栋", "roomNo": "3902", "area": 130.0478, "oldPrice": 7410254, "newPrice": 7410255, "innerBottom": 6563634, "partyBottom": 6563634}, {"buildingNo": "6栋", "roomNo": "3802", "area": 130.0478, "oldPrice": 7392567, "newPrice": 7392568, "innerBottom": 6547968, "partyBottom": 6482488}, {"buildingNo": "6栋", "roomNo": "3702", "area": 130.0478, "oldPrice": 7374881, "newPrice": 7374882, "innerBottom": 6532302, "partyBottom": 6532302}, {"buildingNo": "6栋", "roomNo": "3602", "area": 130.0478, "oldPrice": 7357324, "newPrice": 7357325, "innerBottom": 6516751, "partyBottom": 6516751}, {"buildingNo": "6栋", "roomNo": "4203", "area": 129.085, "oldPrice": 8402530, "newPrice": 8402531, "innerBottom": 7442543, "partyBottom": 7368117}, {"buildingNo": "6栋", "roomNo": "4202", "area": 130.0478, "oldPrice": 7463183, "newPrice": 7388553, "innerBottom": 6544411, "partyBottom": 6544411}, {"buildingNo": "6栋", "roomNo": "3302", "area": 130.0478, "oldPrice": 7321951, "newPrice": 7321952, "innerBottom": 6485420, "partyBottom": 6485420}, {"buildingNo": "6栋", "roomNo": "3202", "area": 130.0478, "oldPrice": 7304265, "newPrice": 7304266, "innerBottom": 6469754, "partyBottom": 6469754}, {"buildingNo": "6栋", "roomNo": "4103", "area": 129.085, "oldPrice": 8373228, "newPrice": 8373230, "innerBottom": 7416589, "partyBottom": 7342423}, {"buildingNo": "6栋", "roomNo": "4003", "area": 129.085, "oldPrice": 8344054, "newPrice": 8344056, "innerBottom": 7390748, "partyBottom": 7316840}, {"buildingNo": "6栋", "roomNo": "3903", "area": 129.085, "oldPrice": 8314881, "newPrice": 8314883, "innerBottom": 7364908, "partyBottom": 7291258}, {"buildingNo": "6栋", "roomNo": "3803", "area": 129.085, "oldPrice": 8285708, "newPrice": 8285710, "innerBottom": 7339068, "partyBottom": 7265677}, {"buildingNo": "6栋", "roomNo": "2602", "area": 129.8963, "oldPrice": 7207686, "newPrice": 7207687, "innerBottom": 6384209, "partyBottom": 6384209}, {"buildingNo": "6栋", "roomNo": "3703", "area": 129.085, "oldPrice": 8256406, "newPrice": 8256407, "innerBottom": 7313113, "partyBottom": 7313113}, {"buildingNo": "6栋", "roomNo": "3603", "area": 129.085, "oldPrice": 8227232, "newPrice": 8227234, "innerBottom": 7287273, "partyBottom": 7214400}, {"buildingNo": "6栋", "roomNo": "3503", "area": 129.085, "oldPrice": 8198059, "newPrice": 8198061, "innerBottom": 7261433, "partyBottom": 7188818}, {"buildingNo": "6栋", "roomNo": "2202", "area": 129.8963, "oldPrice": 7154688, "newPrice": 7154689, "innerBottom": 6337266, "partyBottom": 6337266}, {"buildingNo": "6栋", "roomNo": "3502", "area": 130.0478, "oldPrice": 7339638, "newPrice": 7339639, "innerBottom": 6501086, "partyBottom": 6501086}, {"buildingNo": "6栋", "roomNo": "3403", "area": 129.085, "oldPrice": 8139584, "newPrice": 8139586, "innerBottom": 7209639, "partyBottom": 7137542}, {"buildingNo": "6栋", "roomNo": "1902", "area": 129.8963, "oldPrice": 7101820, "newPrice": 7101822, "innerBottom": 6290439, "partyBottom": 6290439}, {"buildingNo": "6栋", "roomNo": "3402", "area": 130.0478, "oldPrice": 7292560, "newPrice": 7292562, "innerBottom": 6459387, "partyBottom": 6459387}, {"buildingNo": "6栋", "roomNo": "3303", "area": 129.085, "oldPrice": 8168886, "newPrice": 8168887, "innerBottom": 7235592, "partyBottom": 7235592}, {"buildingNo": "8栋", "roomNo": "903", "area": 185.4253, "oldPrice": 11640444, "newPrice": 10095108, "innerBottom": 8416756, "partyBottom": 8165935}, {"buildingNo": "6栋", "roomNo": "3203", "area": 129.085, "oldPrice": 8139584, "newPrice": 8139585, "innerBottom": 7209638, "partyBottom": 7209638}, {"buildingNo": "6栋", "roomNo": "3103", "area": 129.085, "oldPrice": 8110411, "newPrice": 8110412, "innerBottom": 7183798, "partyBottom": 7183798}, {"buildingNo": "8栋", "roomNo": "501", "area": 185.4253, "oldPrice": 11598538, "newPrice": 10058765, "innerBottom": 8386455, "partyBottom": 8136538}, {"buildingNo": "8栋", "roomNo": "803", "area": 185.4253, "oldPrice": 11472634, "newPrice": 9949576, "innerBottom": 8295419, "partyBottom": 8048214}, {"buildingNo": "6栋", "roomNo": "3102", "area": 130.0478, "oldPrice": 7286708, "newPrice": 7286710, "innerBottom": 6454204, "partyBottom": 6389661}, {"buildingNo": "8栋", "roomNo": "301", "area": 185.4253, "oldPrice": 11430543, "newPrice": 9913072, "innerBottom": 8264984, "partyBottom": 8018687}, {"buildingNo": "6栋", "roomNo": "3002", "area": 130.0478, "oldPrice": 7269022, "newPrice": 7269023, "innerBottom": 6438538, "partyBottom": 6438538}, {"buildingNo": "6栋", "roomNo": "2802", "area": 129.8963, "oldPrice": 7242888, "newPrice": 7242890, "innerBottom": 6415390, "partyBottom": 6415390}, {"buildingNo": "6栋", "roomNo": "2702", "area": 129.8963, "oldPrice": 7225222, "newPrice": 7225223, "innerBottom": 6399742, "partyBottom": 6399742}, {"buildingNo": "6栋", "roomNo": "2502", "area": 129.8963, "oldPrice": 7190020, "newPrice": 6637063, "innerBottom": 5878779, "partyBottom": 5878779}, {"buildingNo": "6栋", "roomNo": "2403", "area": 129.0611, "oldPrice": 7860724, "newPrice": 7860726, "innerBottom": 6962639, "partyBottom": 6893012}, {"buildingNo": "6栋", "roomNo": "2402", "area": 129.8963, "oldPrice": 7142998, "newPrice": 7143000, "innerBottom": 6326913, "partyBottom": 6263643}, {"buildingNo": "8栋", "roomNo": "401", "area": 185.4253, "oldPrice": 11388637, "newPrice": 9876730, "innerBottom": 8234684, "partyBottom": 7989289}, {"buildingNo": "6栋", "roomNo": "2303", "area": 129.0611, "oldPrice": 7889892, "newPrice": 7889893, "innerBottom": 6988473, "partyBottom": 6988473}, {"buildingNo": "6栋", "roomNo": "2302", "area": 129.8963, "oldPrice": 7172354, "newPrice": 7172355, "innerBottom": 6352914, "partyBottom": 6352914}, {"buildingNo": "6栋", "roomNo": "2203", "area": 129.0611, "oldPrice": 7867952, "newPrice": 7867953, "innerBottom": 6969040, "partyBottom": 6969040}, {"buildingNo": "6栋", "roomNo": "2103", "area": 129.0611, "oldPrice": 7846141, "newPrice": 7846142, "innerBottom": 6949721, "partyBottom": 6949721}, {"buildingNo": "6栋", "roomNo": "2102", "area": 129.8963, "oldPrice": 7137022, "newPrice": 7137023, "innerBottom": 6321619, "partyBottom": 6321619}, {"buildingNo": "6栋", "roomNo": "2002", "area": 129.8963, "oldPrice": 7119486, "newPrice": 7119487, "innerBottom": 6306086, "partyBottom": 6306086}, {"buildingNo": "6栋", "roomNo": "1903", "area": 129.0611, "oldPrice": 7729211, "newPrice": 7729212, "innerBottom": 6846150, "partyBottom": 6846150}, {"buildingNo": "6栋", "roomNo": "1803", "area": 129.0611, "oldPrice": 7678232, "newPrice": 6460468, "innerBottom": 5386389, "partyBottom": 5386389}, {"buildingNo": "6栋", "roomNo": "1802", "area": 129.8963, "oldPrice": 7054798, "newPrice": 6529501, "innerBottom": 5443945, "partyBottom": 5443945}, {"buildingNo": "6栋", "roomNo": "1703", "area": 129.0611, "oldPrice": 7707400, "newPrice": 6782790, "innerBottom": 5655124, "partyBottom": 5542021}, {"buildingNo": "6栋", "roomNo": "1702", "area": 129.8963, "oldPrice": 7084155, "newPrice": 7084156, "innerBottom": 6274792, "partyBottom": 6274792}, {"buildingNo": "8栋", "roomNo": "703", "area": 185.4253, "oldPrice": 11304824, "newPrice": 9804044, "innerBottom": 8174082, "partyBottom": 7930493}, {"buildingNo": "6栋", "roomNo": "204", "area": 144.4835, "oldPrice": 7835629, "newPrice": 6592902, "innerBottom": 5496805, "partyBottom": 5496804}, {"buildingNo": "6栋", "roomNo": "3003", "area": 129.085, "oldPrice": 8081237, "newPrice": 8081238, "innerBottom": 7157957, "partyBottom": 7157957}, {"buildingNo": "6栋", "roomNo": "2803", "area": 129.0611, "oldPrice": 7977525, "newPrice": 7977526, "innerBottom": 7066094, "partyBottom": 7066094}, {"buildingNo": "6栋", "roomNo": "2703", "area": 129.0611, "oldPrice": 7955584, "newPrice": 7796473, "innerBottom": 6905727, "partyBottom": 6905727}, {"buildingNo": "6栋", "roomNo": "2603", "area": 129.0611, "oldPrice": 7933644, "newPrice": 7933645, "innerBottom": 7027227, "partyBottom": 7027227}, {"buildingNo": "6栋", "roomNo": "2503", "area": 129.0611, "oldPrice": 7911833, "newPrice": 7911834, "innerBottom": 7007908, "partyBottom": 7007908}, {"buildingNo": "6栋", "roomNo": "202", "area": 129.73, "oldPrice": 6667084, "newPrice": 6030414, "innerBottom": 5027833, "partyBottom": 5027832}, {"buildingNo": "6栋", "roomNo": "201", "area": 144.5587, "oldPrice": 7561576, "newPrice": 6329853, "innerBottom": 5277489, "partyBottom": 5171938}, {"buildingNo": "8栋", "roomNo": "201", "area": 185.4253, "oldPrice": 11241780, "newPrice": 9749369, "innerBottom": 8128497, "partyBottom": 7886267}, {"buildingNo": "8栋", "roomNo": "603", "area": 185.4253, "oldPrice": 11137014, "newPrice": 9658511, "innerBottom": 8052745, "partyBottom": 7812772}, {"buildingNo": "6栋", "roomNo": "2003", "area": 129.0611, "oldPrice": 7751152, "newPrice": 7673642, "innerBottom": 6796929, "partyBottom": 6796929}, {"buildingNo": "6栋", "roomNo": "1503", "area": 129.0611, "oldPrice": 7663519, "newPrice": 6609290, "innerBottom": 5510469, "partyBottom": 5510469}, {"buildingNo": "6栋", "roomNo": "1303", "area": 129.0903, "oldPrice": 7643437, "newPrice": 6431190, "innerBottom": 5361979, "partyBottom": 5361979}, {"buildingNo": "6栋", "roomNo": "1002", "area": 129.73, "oldPrice": 6969485, "newPrice": 6450540, "innerBottom": 5378112, "partyBottom": 5378112}, {"buildingNo": "8栋", "roomNo": "503", "area": 185.4253, "oldPrice": 10969204, "newPrice": 9512979, "innerBottom": 7931408, "partyBottom": 7695051}, {"buildingNo": "6栋", "roomNo": "1203", "area": 129.0903, "oldPrice": 7621491, "newPrice": 6412726, "innerBottom": 5346584, "partyBottom": 5346584}, {"buildingNo": "8栋", "roomNo": "1602", "area": 131.0181, "oldPrice": 8521417, "newPrice": 6786873, "innerBottom": 5658528, "partyBottom": 5380104}, {"buildingNo": "6栋", "roomNo": "803", "area": 129.0903, "oldPrice": 7533839, "newPrice": 6338975, "innerBottom": 5285095, "partyBottom": 5285095}, {"buildingNo": "6栋", "roomNo": "1001", "area": 144.5587, "oldPrice": 7831468, "newPrice": 7248340, "innerBottom": 6043274, "partyBottom": 6043274}, {"buildingNo": "8栋", "roomNo": "303", "area": 185.4253, "oldPrice": 10801209, "newPrice": 9367286, "innerBottom": 7809937, "partyBottom": 7577200}, {"buildingNo": "6栋", "roomNo": "703", "area": 129.0903, "oldPrice": 7511894, "newPrice": 6320510, "innerBottom": 5269700, "partyBottom": 5269700}, {"buildingNo": "6栋", "roomNo": "1201", "area": 144.5587, "oldPrice": 7880618, "newPrice": 7293831, "innerBottom": 6081202, "partyBottom": 6081202}, {"buildingNo": "8栋", "roomNo": "403", "area": 185.4253, "oldPrice": 10759303, "newPrice": 9330944, "innerBottom": 7779637, "partyBottom": 7547802}, {"buildingNo": "6栋", "roomNo": "603", "area": 129.0903, "oldPrice": 7490077, "newPrice": 6302154, "innerBottom": 5254395, "partyBottom": 5254395}, {"buildingNo": "6栋", "roomNo": "503", "area": 129.0903, "oldPrice": 7409783, "newPrice": 6234595, "innerBottom": 5198068, "partyBottom": 5198068}, {"buildingNo": "8栋", "roomNo": "1302", "area": 131.1881, "oldPrice": 8294892, "newPrice": 6422945, "innerBottom": 5355104, "partyBottom": 5091610}, {"buildingNo": "8栋", "roomNo": "203", "area": 185.4253, "oldPrice": 10612446, "newPrice": 9203583, "innerBottom": 7673450, "partyBottom": 7444780}, {"buildingNo": "6栋", "roomNo": "1501", "area": 144.3991, "oldPrice": 7920868, "newPrice": 6939423, "innerBottom": 5785716, "partyBottom": 5556600}, {"buildingNo": "6栋", "roomNo": "4304", "area": 144.4089, "oldPrice": 8999707, "newPrice": 8999708, "innerBottom": 7971492, "partyBottom": 7891777}, {"buildingNo": "6栋", "roomNo": "4204", "area": 144.4089, "oldPrice": 9024257, "newPrice": 9024259, "innerBottom": 7993238, "partyBottom": 7913305}, {"buildingNo": "6栋", "roomNo": "4104", "area": 144.4089, "oldPrice": 8991476, "newPrice": 8991479, "innerBottom": 7964203, "partyBottom": 7884560}, {"buildingNo": "6栋", "roomNo": "4004", "area": 144.4089, "oldPrice": 8958839, "newPrice": 8958841, "innerBottom": 7935294, "partyBottom": 7855941}, {"buildingNo": "6栋", "roomNo": "3904", "area": 144.4089, "oldPrice": 8926203, "newPrice": 8926204, "innerBottom": 7906386, "partyBottom": 7827322}, {"buildingNo": "6栋", "roomNo": "3804", "area": 144.4089, "oldPrice": 8893567, "newPrice": 8893568, "innerBottom": 7877479, "partyBottom": 7798704}, {"buildingNo": "6栋", "roomNo": "3704", "area": 144.4089, "oldPrice": 8860786, "newPrice": 8860788, "innerBottom": 7848444, "partyBottom": 7769959}, {"buildingNo": "6栋", "roomNo": "3604", "area": 144.4089, "oldPrice": 8828149, "newPrice": 8828150, "innerBottom": 7819535, "partyBottom": 7741339}, {"buildingNo": "6栋", "roomNo": "3504", "area": 144.4089, "oldPrice": 8795513, "newPrice": 8795515, "innerBottom": 7790628, "partyBottom": 7712721}, {"buildingNo": "6栋", "roomNo": "3404", "area": 144.4089, "oldPrice": 8730096, "newPrice": 8730097, "innerBottom": 7732684, "partyBottom": 7655357}, {"buildingNo": "6栋", "roomNo": "3304", "area": 144.4089, "oldPrice": 8762732, "newPrice": 8762733, "innerBottom": 7761592, "partyBottom": 7683976}, {"buildingNo": "6栋", "roomNo": "3204", "area": 144.4089, "oldPrice": 8730096, "newPrice": 8730097, "innerBottom": 7732684, "partyBottom": 7655357}, {"buildingNo": "6栋", "roomNo": "3104", "area": 144.4089, "oldPrice": 8697459, "newPrice": 8697460, "innerBottom": 7703776, "partyBottom": 7703776}, {"buildingNo": "6栋", "roomNo": "3004", "area": 144.4089, "oldPrice": 8664823, "newPrice": 8578176, "innerBottom": 7598120, "partyBottom": 7598120}, {"buildingNo": "6栋", "roomNo": "2804", "area": 144.3615, "oldPrice": 8547644, "newPrice": 8462169, "innerBottom": 7495367, "partyBottom": 7495367}, {"buildingNo": "6栋", "roomNo": "2704", "area": 144.3615, "oldPrice": 8523103, "newPrice": 8523104, "innerBottom": 7549340, "partyBottom": 7549340}, {"buildingNo": "6栋", "roomNo": "2604", "area": 144.3615, "oldPrice": 8498562, "newPrice": 8498563, "innerBottom": 7527603, "partyBottom": 7527603}, {"buildingNo": "6栋", "roomNo": "2504", "area": 144.3615, "oldPrice": 8474164, "newPrice": 8474165, "innerBottom": 7505992, "partyBottom": 7505992}, {"buildingNo": "6栋", "roomNo": "2404", "area": 144.3615, "oldPrice": 8416997, "newPrice": 8416998, "innerBottom": 7455357, "partyBottom": 7380803}, {"buildingNo": "6栋", "roomNo": "2304", "area": 144.3615, "oldPrice": 8449623, "newPrice": 8534974, "innerBottom": 7559854, "partyBottom": 7484255}, {"buildingNo": "6栋", "roomNo": "2204", "area": 144.3615, "oldPrice": 8425082, "newPrice": 8425083, "innerBottom": 7462518, "partyBottom": 6058072}, {"buildingNo": "6栋", "roomNo": "2104", "area": 144.3615, "oldPrice": 8400540, "newPrice": 8400541, "innerBottom": 7440780, "partyBottom": 7440780}, {"buildingNo": "6栋", "roomNo": "2004", "area": 144.3615, "oldPrice": 8294434, "newPrice": 8294436, "innerBottom": 7346797, "partyBottom": 7346797}, {"buildingNo": "6栋", "roomNo": "1904", "area": 144.3615, "oldPrice": 8269893, "newPrice": 8269894, "innerBottom": 7325059, "partyBottom": 7325059}, {"buildingNo": "6栋", "roomNo": "1804", "area": 144.3615, "oldPrice": 8212726, "newPrice": 7082945, "innerBottom": 5905377, "partyBottom": 5905377}, {"buildingNo": "6栋", "roomNo": "1704", "area": 144.3615, "oldPrice": 8245496, "newPrice": 7111208, "innerBottom": 5928941, "partyBottom": 5928941}, {"buildingNo": "8栋", "roomNo": "1402", "area": 131.1881, "oldPrice": 8265244, "newPrice": 6399987, "innerBottom": 5335963, "partyBottom": 5073412}, {"buildingNo": "8栋", "roomNo": "1202", "area": 131.1881, "oldPrice": 8265244, "newPrice": 6399987, "innerBottom": 5335963, "partyBottom": 5073412}, {"buildingNo": "6栋", "roomNo": "403", "area": 129.0903, "oldPrice": 7351305, "newPrice": 6185391, "innerBottom": 5157045, "partyBottom": 5157044}, {"buildingNo": "6栋", "roomNo": "1604", "area": 144.3615, "oldPrice": 8220954, "newPrice": 7090042, "innerBottom": 5911294, "partyBottom": 5911294}, {"buildingNo": "8栋", "roomNo": "1102", "area": 131.1881, "oldPrice": 8235595, "newPrice": 6377029, "innerBottom": 5316822, "partyBottom": 5055212}, {"buildingNo": "6栋", "roomNo": "1504", "area": 144.3615, "oldPrice": 8196413, "newPrice": 7068876, "innerBottom": 5893647, "partyBottom": 5893647}, {"buildingNo": "8栋", "roomNo": "1002", "area": 131.1881, "oldPrice": 8205947, "newPrice": 6354072, "innerBottom": 5297682, "partyBottom": 5037014}, {"buildingNo": "6栋", "roomNo": "303", "area": 129.0903, "oldPrice": 7322131, "newPrice": 6160844, "innerBottom": 5136579, "partyBottom": 5136578}, {"buildingNo": "6栋", "roomNo": "1304", "area": 144.4835, "oldPrice": 8178922, "newPrice": 6881749, "innerBottom": 5737630, "partyBottom": 5737630}, {"buildingNo": "6栋", "roomNo": "203", "area": 129.0903, "oldPrice": 7278240, "newPrice": 6123915, "innerBottom": 5105789, "partyBottom": 5105788}, {"buildingNo": "6栋", "roomNo": "1204", "area": 144.4835, "oldPrice": 8154360, "newPrice": 7547190, "innerBottom": 6292439, "partyBottom": 6292439}, {"buildingNo": "6栋", "roomNo": "1104", "area": 144.4835, "oldPrice": 8129798, "newPrice": 7353446, "innerBottom": 6130906, "partyBottom": 6130906}, {"buildingNo": "6栋", "roomNo": "1004", "area": 144.4835, "oldPrice": 8105235, "newPrice": 6819748, "innerBottom": 5685937, "partyBottom": 5685937}, {"buildingNo": "6栋", "roomNo": "904", "area": 144.4835, "oldPrice": 8080818, "newPrice": 6799203, "innerBottom": 5668808, "partyBottom": 5668808}, {"buildingNo": "8栋", "roomNo": "4501", "area": 185.2555, "oldPrice": 15004213, "newPrice": 15004214, "innerBottom": 13289984, "partyBottom": 13157084}, {"buildingNo": "8栋", "roomNo": "4401", "area": 185.2555, "oldPrice": 15046081, "newPrice": 15046082, "innerBottom": 13327069, "partyBottom": 13193798}, {"buildingNo": "8栋", "roomNo": "4301", "area": 185.2555, "oldPrice": 15087949, "newPrice": 15087951, "innerBottom": 13364154, "partyBottom": 13364154}, {"buildingNo": "8栋", "roomNo": "4201", "area": 185.2555, "oldPrice": 14962160, "newPrice": 14962161, "innerBottom": 13252736, "partyBottom": 13252736}, {"buildingNo": "8栋", "roomNo": "4101", "area": 185.2555, "oldPrice": 14836372, "newPrice": 14686511, "innerBottom": 13008579, "partyBottom": 12878493}, {"buildingNo": "8栋", "roomNo": "4001", "area": 185.2555, "oldPrice": 14710769, "newPrice": 14416555, "innerBottom": 12769465, "partyBottom": 12769465}, {"buildingNo": "8栋", "roomNo": "3901", "area": 185.2555, "oldPrice": 14584980, "newPrice": 14437659, "innerBottom": 12788158, "partyBottom": 12660276}, {"buildingNo": "8栋", "roomNo": "3801", "area": 185.2555, "oldPrice": 14459192, "newPrice": 14170009, "innerBottom": 12551087, "partyBottom": 12551087}, {"buildingNo": "8栋", "roomNo": "3701", "area": 185.2555, "oldPrice": 14333403, "newPrice": 14333404, "innerBottom": 12695814, "partyBottom": 12695814}, {"buildingNo": "8栋", "roomNo": "3601", "area": 185.2555, "oldPrice": 14207615, "newPrice": 13923464, "innerBottom": 12332710, "partyBottom": 12332710}, {"buildingNo": "8栋", "roomNo": "3501", "area": 185.2555, "oldPrice": 14082012, "newPrice": 14082013, "innerBottom": 12473145, "partyBottom": 12348413}, {"buildingNo": "8栋", "roomNo": "3401", "area": 185.2555, "oldPrice": 13914355, "newPrice": 13914356, "innerBottom": 12324642, "partyBottom": 12324642}, {"buildingNo": "8栋", "roomNo": "3301", "area": 185.2555, "oldPrice": 13956223, "newPrice": 13956225, "innerBottom": 12361728, "partyBottom": 12238110}, {"buildingNo": "8栋", "roomNo": "3201", "area": 185.2555, "oldPrice": 13830435, "newPrice": 13830436, "innerBottom": 12250310, "partyBottom": 12250310}, {"buildingNo": "8栋", "roomNo": "3101", "area": 185.2555, "oldPrice": 13704646, "newPrice": 13430554, "innerBottom": 11896115, "partyBottom": 11896115}, {"buildingNo": "8栋", "roomNo": "2901", "area": 185.3234, "oldPrice": 13583835, "newPrice": 13583836, "innerBottom": 12031884, "partyBottom": 12031884}, {"buildingNo": "8栋", "roomNo": "2801", "area": 185.3234, "oldPrice": 13521010, "newPrice": 13521012, "innerBottom": 11976238, "partyBottom": 11856475}, {"buildingNo": "8栋", "roomNo": "2701", "area": 185.3234, "oldPrice": 13458185, "newPrice": 13458186, "innerBottom": 11920590, "partyBottom": 11801384}, {"buildingNo": "8栋", "roomNo": "2601", "area": 185.3234, "oldPrice": 13395175, "newPrice": 13395176, "innerBottom": 11864779, "partyBottom": 11864779}, {"buildingNo": "8栋", "roomNo": "2501", "area": 185.3234, "oldPrice": 13332351, "newPrice": 13332352, "innerBottom": 11809132, "partyBottom": 11809132}, {"buildingNo": "8栋", "roomNo": "2401", "area": 185.3234, "oldPrice": 13227458, "newPrice": 13227460, "innerBottom": 11716224, "partyBottom": 11599061}, {"buildingNo": "8栋", "roomNo": "2301", "area": 185.3234, "oldPrice": 13269341, "newPrice": 13269342, "innerBottom": 11753321, "partyBottom": 11753321}, {"buildingNo": "8栋", "roomNo": "2201", "area": 185.3234, "oldPrice": 13206516, "newPrice": 13339917, "innerBottom": 11815833, "partyBottom": 11697674}, {"buildingNo": "8栋", "roomNo": "2101", "area": 185.3234, "oldPrice": 13143691, "newPrice": 13143692, "innerBottom": 11642027, "partyBottom": 11642027}, {"buildingNo": "8栋", "roomNo": "2001", "area": 185.3234, "oldPrice": 13080682, "newPrice": 13080683, "innerBottom": 11586216, "partyBottom": 11586216}, {"buildingNo": "8栋", "roomNo": "1901", "area": 185.3234, "oldPrice": 13017857, "newPrice": 13017858, "innerBottom": 11530569, "partyBottom": 11530569}, {"buildingNo": "8栋", "roomNo": "1801", "area": 185.3234, "oldPrice": 12912964, "newPrice": 11758628, "innerBottom": 9803709, "partyBottom": 9511557}, {"buildingNo": "8栋", "roomNo": "1701", "area": 185.3234, "oldPrice": 12954847, "newPrice": 11990233, "innerBottom": 9996809, "partyBottom": 9996809}, {"buildingNo": "8栋", "roomNo": "902", "area": 131.1881, "oldPrice": 8087090, "newPrice": 6262038, "innerBottom": 5220949, "partyBottom": 4964056}, {"buildingNo": "6栋", "roomNo": "804", "area": 144.4835, "oldPrice": 8056255, "newPrice": 6778536, "innerBottom": 5651577, "partyBottom": 5651577}, {"buildingNo": "6栋", "roomNo": "704", "area": 144.4835, "oldPrice": 8031693, "newPrice": 6757869, "innerBottom": 5634346, "partyBottom": 5634346}, {"buildingNo": "6栋", "roomNo": "604", "area": 144.4835, "oldPrice": 8007276, "newPrice": 6737326, "innerBottom": 5617218, "partyBottom": 5617218}, {"buildingNo": "6栋", "roomNo": "902", "area": 129.73, "oldPrice": 6951842, "newPrice": 6813501, "innerBottom": 6035059, "partyBottom": 6035059}, {"buildingNo": "6栋", "roomNo": "504", "area": 144.4835, "oldPrice": 7982713, "newPrice": 6716657, "innerBottom": 5599986, "partyBottom": 5599986}, {"buildingNo": "6栋", "roomNo": "1502", "area": 129.8963, "oldPrice": 7048953, "newPrice": 6840235, "innerBottom": 6058739, "partyBottom": 6058739}, {"buildingNo": "6栋", "roomNo": "701", "area": 144.5587, "oldPrice": 7757887, "newPrice": 7680310, "innerBottom": 6802835, "partyBottom": 6802835}, {"buildingNo": "8栋", "roomNo": "802", "area": 131.1881, "oldPrice": 7968365, "newPrice": 6170106, "innerBottom": 5144301, "partyBottom": 4891180}, {"buildingNo": "6栋", "roomNo": "1601", "area": 144.3991, "oldPrice": 7945416, "newPrice": 6960930, "innerBottom": 5803647, "partyBottom": 5573822}, {"buildingNo": "6栋", "roomNo": "404", "area": 144.4835, "oldPrice": 7917262, "newPrice": 6661588, "innerBottom": 5554072, "partyBottom": 5554071}, {"buildingNo": "6栋", "roomNo": "1301", "area": 144.5587, "oldPrice": 7905048, "newPrice": 6617377, "innerBottom": 5517211, "partyBottom": 5406866}, {"buildingNo": "6栋", "roomNo": "1102", "area": 129.73, "oldPrice": 6986998, "newPrice": 6986999, "innerBottom": 6188735, "partyBottom": 6188735}, {"buildingNo": "6栋", "roomNo": "1202", "area": 129.73, "oldPrice": 7004642, "newPrice": 7004643, "innerBottom": 6204363, "partyBottom": 6204363}, {"buildingNo": "8栋", "roomNo": "4502", "area": 131.1408, "oldPrice": 10027812, "newPrice": 10027814, "innerBottom": 8882137, "partyBottom": 8793315}, {"buildingNo": "8栋", "roomNo": "4402", "area": 131.1408, "oldPrice": 10057450, "newPrice": 10057451, "innerBottom": 8908388, "partyBottom": 8819304}, {"buildingNo": "8栋", "roomNo": "4302", "area": 131.1408, "oldPrice": 10087219, "newPrice": 10087221, "innerBottom": 8934757, "partyBottom": 8845409}, {"buildingNo": "8栋", "roomNo": "4202", "area": 131.1408, "oldPrice": 9998175, "newPrice": 9998177, "innerBottom": 8855886, "partyBottom": 8767327}, {"buildingNo": "8栋", "roomNo": "4102", "area": 131.1408, "oldPrice": 9909130, "newPrice": 9909132, "innerBottom": 8777015, "partyBottom": 8689244}, {"buildingNo": "8栋", "roomNo": "4002", "area": 131.1408, "oldPrice": 9820085, "newPrice": 9820087, "innerBottom": 8698143, "partyBottom": 8611161}, {"buildingNo": "8栋", "roomNo": "3902", "area": 131.1408, "oldPrice": 9731041, "newPrice": 9731043, "innerBottom": 8619272, "partyBottom": 8533079}, {"buildingNo": "8栋", "roomNo": "3802", "area": 131.1408, "oldPrice": 9642127, "newPrice": 9642129, "innerBottom": 8540517, "partyBottom": 8455111}, {"buildingNo": "8栋", "roomNo": "3702", "area": 131.1408, "oldPrice": 9553083, "newPrice": 9553085, "innerBottom": 8461646, "partyBottom": 8377029}, {"buildingNo": "8栋", "roomNo": "3602", "area": 131.1408, "oldPrice": 9464038, "newPrice": 9464040, "innerBottom": 8382774, "partyBottom": 8298946}, {"buildingNo": "8栋", "roomNo": "3502", "area": 131.1408, "oldPrice": 9374994, "newPrice": 9374996, "innerBottom": 8303904, "partyBottom": 8220864}, {"buildingNo": "8栋", "roomNo": "3402", "area": 131.1408, "oldPrice": 9256311, "newPrice": 9256313, "innerBottom": 8198780, "partyBottom": 8116792}, {"buildingNo": "8栋", "roomNo": "3302", "area": 131.1408, "oldPrice": 9285949, "newPrice": 9285951, "innerBottom": 8225032, "partyBottom": 8142781}, {"buildingNo": "8栋", "roomNo": "3202", "area": 131.1408, "oldPrice": 9197035, "newPrice": 9197037, "innerBottom": 8146276, "partyBottom": 8064813}, {"buildingNo": "8栋", "roomNo": "3102", "area": 131.1408, "oldPrice": 9107991, "newPrice": 9107993, "innerBottom": 8067406, "partyBottom": 7986731}, {"buildingNo": "8栋", "roomNo": "2902", "area": 131.0181, "oldPrice": 9010508, "newPrice": 9010510, "innerBottom": 7981060, "partyBottom": 7901249}, {"buildingNo": "8栋", "roomNo": "2802", "area": 131.0181, "oldPrice": 8966093, "newPrice": 8966094, "innerBottom": 7941719, "partyBottom": 7862301}, {"buildingNo": "8栋", "roomNo": "2702", "area": 131.0181, "oldPrice": 8921547, "newPrice": 8297040, "innerBottom": 7349104, "partyBottom": 7349104}, {"buildingNo": "8栋", "roomNo": "2602", "area": 131.0181, "oldPrice": 8877131, "newPrice": 8877133, "innerBottom": 7862921, "partyBottom": 7784291}, {"buildingNo": "8栋", "roomNo": "2502", "area": 131.0181, "oldPrice": 8832585, "newPrice": 8832586, "innerBottom": 7823464, "partyBottom": 7745229}, {"buildingNo": "8栋", "roomNo": "2402", "area": 131.0181, "oldPrice": 8758560, "newPrice": 8758561, "innerBottom": 7757896, "partyBottom": 7680317}, {"buildingNo": "8栋", "roomNo": "2302", "area": 131.0181, "oldPrice": 8788170, "newPrice": 8788171, "innerBottom": 7784123, "partyBottom": 5779712}, {"buildingNo": "8栋", "roomNo": "2202", "area": 131.0181, "oldPrice": 8743755, "newPrice": 8743756, "innerBottom": 7744783, "partyBottom": 7744783}, {"buildingNo": "8栋", "roomNo": "2102", "area": 131.0181, "oldPrice": 8699209, "newPrice": 8699210, "innerBottom": 7705326, "partyBottom": 5721205}, {"buildingNo": "8栋", "roomNo": "2002", "area": 131.0181, "oldPrice": 8654794, "newPrice": 8654796, "innerBottom": 7665986, "partyBottom": 5691994}, {"buildingNo": "8栋", "roomNo": "1902", "area": 131.0181, "oldPrice": 8610247, "newPrice": 8610248, "innerBottom": 7626528, "partyBottom": 7626528}, {"buildingNo": "8栋", "roomNo": "1802", "area": 131.0181, "oldPrice": 8536222, "newPrice": 6798664, "innerBottom": 5668359, "partyBottom": 5389452}, {"buildingNo": "8栋", "roomNo": "1702", "area": 131.0181, "oldPrice": 8565832, "newPrice": 6822247, "innerBottom": 5688021, "partyBottom": 5408146}, {"buildingNo": "6栋", "roomNo": "304", "area": 144.4835, "oldPrice": 7884609, "newPrice": 6634113, "innerBottom": 5531165, "partyBottom": 5531164}, {"buildingNo": "6栋", "roomNo": "1602", "area": 129.8963, "oldPrice": 7066489, "newPrice": 7066490, "innerBottom": 6259144, "partyBottom": 6259144}, {"buildingNo": "6栋", "roomNo": "1101", "area": 144.5587, "oldPrice": 7856043, "newPrice": 6576353, "innerBottom": 5483008, "partyBottom": 5373347}, {"buildingNo": "6栋", "roomNo": "1103", "area": 129.0903, "oldPrice": 7599546, "newPrice": 7447556, "innerBottom": 6596673, "partyBottom": 6596673}, {"buildingNo": "8栋", "roomNo": "702", "area": 131.1881, "oldPrice": 7849640, "newPrice": 6078174, "innerBottom": 5067653, "partyBottom": 4818304}, {"buildingNo": "6栋", "roomNo": "903", "area": 129.0903, "oldPrice": 7555784, "newPrice": 7480227, "innerBottom": 6625612, "partyBottom": 6625612}, {"buildingNo": "6栋", "roomNo": "1302", "area": 129.73, "oldPrice": 7022285, "newPrice": 6351695, "innerBottom": 5295700, "partyBottom": 5295700}, {"buildingNo": "6栋", "roomNo": "1003", "area": 129.0903, "oldPrice": 7577730, "newPrice": 7577731, "innerBottom": 6711976, "partyBottom": 6711976}, {"buildingNo": "6栋", "roomNo": "1603", "area": 129.0611, "oldPrice": 7685459, "newPrice": 7685460, "innerBottom": 6807397, "partyBottom": 6807397}, {"buildingNo": "6栋", "roomNo": "901", "area": 144.5587, "oldPrice": 7806893, "newPrice": 6535210, "innerBottom": 5448705, "partyBottom": 5339730}, {"buildingNo": "6栋", "roomNo": "801", "area": 144.5587, "oldPrice": 7782462, "newPrice": 7782463, "innerBottom": 6893317, "partyBottom": 6893317}, {"buildingNo": "6栋", "roomNo": "601", "area": 144.5587, "oldPrice": 7733312, "newPrice": 6473613, "innerBottom": 5397349, "partyBottom": 5289402}, {"buildingNo": "6栋", "roomNo": "802", "area": 129.73, "oldPrice": 6934198, "newPrice": 6272020, "innerBottom": 5229271, "partyBottom": 5229271}, {"buildingNo": "8栋", "roomNo": "602", "area": 131.1881, "oldPrice": 7730915, "newPrice": 5986243, "innerBottom": 4991006, "partyBottom": 4745427}, {"buildingNo": "8栋", "roomNo": "4503", "area": 185.3755, "oldPrice": 14384768, "newPrice": 14384770, "innerBottom": 12741312, "partyBottom": 12613898}, {"buildingNo": "8栋", "roomNo": "4403", "area": 185.3755, "oldPrice": 14426663, "newPrice": 14426665, "innerBottom": 12778420, "partyBottom": 12650635}, {"buildingNo": "8栋", "roomNo": "4303", "area": 185.3755, "oldPrice": 14468558, "newPrice": 14468559, "innerBottom": 12815528, "partyBottom": 12815528}, {"buildingNo": "8栋", "roomNo": "4203", "area": 185.3755, "oldPrice": 14342688, "newPrice": 14342690, "innerBottom": 12704039, "partyBottom": 12576998}, {"buildingNo": "8栋", "roomNo": "4103", "area": 185.3755, "oldPrice": 14216818, "newPrice": 14216820, "innerBottom": 12592550, "partyBottom": 12466624}, {"buildingNo": "8栋", "roomNo": "4003", "area": 185.3755, "oldPrice": 14091133, "newPrice": 14091135, "innerBottom": 12481224, "partyBottom": 12356411}, {"buildingNo": "8栋", "roomNo": "3903", "area": 185.3755, "oldPrice": 13965263, "newPrice": 13685959, "innerBottom": 12122340, "partyBottom": 12122340}, {"buildingNo": "8栋", "roomNo": "3803", "area": 185.3755, "oldPrice": 13839393, "newPrice": 13839394, "innerBottom": 12258245, "partyBottom": 12135662}, {"buildingNo": "8栋", "roomNo": "3703", "area": 185.3755, "oldPrice": 13713523, "newPrice": 13713525, "innerBottom": 12146756, "partyBottom": 12025288}, {"buildingNo": "8栋", "roomNo": "3603", "area": 185.3755, "oldPrice": 13587653, "newPrice": 13587654, "innerBottom": 12035266, "partyBottom": 11914913}, {"buildingNo": "8栋", "roomNo": "3503", "area": 185.3755, "oldPrice": 13461969, "newPrice": 13461971, "innerBottom": 11923942, "partyBottom": 11804702}, {"buildingNo": "8栋", "roomNo": "3403", "area": 185.3755, "oldPrice": 13294019, "newPrice": 13294020, "innerBottom": 11775180, "partyBottom": 11657428}, {"buildingNo": "8栋", "roomNo": "3303", "area": 185.3755, "oldPrice": 13336099, "newPrice": 13202740, "innerBottom": 11694328, "partyBottom": 11694328}, {"buildingNo": "8栋", "roomNo": "3203", "area": 185.3755, "oldPrice": 13210229, "newPrice": 12946025, "innerBottom": 11466943, "partyBottom": 11466943}, {"buildingNo": "8栋", "roomNo": "3103", "area": 185.3755, "oldPrice": 13084359, "newPrice": 13084361, "innerBottom": 11589474, "partyBottom": 11473579}, {"buildingNo": "8栋", "roomNo": "2903", "area": 185.3234, "oldPrice": 12954847, "newPrice": 12954849, "innerBottom": 11474759, "partyBottom": 11360011}, {"buildingNo": "8栋", "roomNo": "2803", "area": 185.3234, "oldPrice": 12892022, "newPrice": 12892024, "innerBottom": 11419112, "partyBottom": 11304920}, {"buildingNo": "8栋", "roomNo": "2703", "area": 185.3234, "oldPrice": 12829198, "newPrice": 12829199, "innerBottom": 11363464, "partyBottom": 11363464}, {"buildingNo": "8栋", "roomNo": "2603", "area": 185.3234, "oldPrice": 12766188, "newPrice": 12766189, "innerBottom": 11307653, "partyBottom": 11307653}, {"buildingNo": "8栋", "roomNo": "2503", "area": 185.3234, "oldPrice": 12703363, "newPrice": 12449297, "innerBottom": 11026966, "partyBottom": 11026966}, {"buildingNo": "8栋", "roomNo": "2403", "area": 185.3234, "oldPrice": 12598470, "newPrice": 12598471, "innerBottom": 11159097, "partyBottom": 11047506}, {"buildingNo": "8栋", "roomNo": "2303", "area": 185.3234, "oldPrice": 12640353, "newPrice": 12387547, "innerBottom": 10972271, "partyBottom": 10972271}, {"buildingNo": "8栋", "roomNo": "2203", "area": 185.3234, "oldPrice": 12577529, "newPrice": 12577530, "innerBottom": 11140549, "partyBottom": 11140549}, {"buildingNo": "8栋", "roomNo": "2103", "area": 185.3234, "oldPrice": 12514704, "newPrice": 12514705, "innerBottom": 11084901, "partyBottom": 11084901}, {"buildingNo": "8栋", "roomNo": "2003", "area": 185.3234, "oldPrice": 12451694, "newPrice": 12451695, "innerBottom": 11029090, "partyBottom": 11029090}, {"buildingNo": "8栋", "roomNo": "1903", "area": 185.3234, "oldPrice": 12388869, "newPrice": 12388871, "innerBottom": 10973444, "partyBottom": 10863709}, {"buildingNo": "8栋", "roomNo": "1803", "area": 185.3234, "oldPrice": 12283976, "newPrice": 11185867, "innerBottom": 9326172, "partyBottom": 9048251}, {"buildingNo": "8栋", "roomNo": "1703", "area": 185.3234, "oldPrice": 12325859, "newPrice": 11224006, "innerBottom": 9357970, "partyBottom": 9079102}, {"buildingNo": "6栋", "roomNo": "501", "area": 144.5587, "oldPrice": 7708882, "newPrice": 6453164, "innerBottom": 5380299, "partyBottom": 5272693}, {"buildingNo": "6栋", "roomNo": "702", "area": 129.73, "oldPrice": 6916555, "newPrice": 6256062, "innerBottom": 5215966, "partyBottom": 5215966}, {"buildingNo": "8栋", "roomNo": "1303", "area": 185.4253, "oldPrice": 11934158, "newPrice": 11695476, "innerBottom": 10359269, "partyBottom": 10359269}, {"buildingNo": "6栋", "roomNo": "602", "area": 129.73, "oldPrice": 6899041, "newPrice": 6240220, "innerBottom": 5202758, "partyBottom": 5202758}, {"buildingNo": "8栋", "roomNo": "1103", "area": 185.4253, "oldPrice": 11850160, "newPrice": 10951170, "innerBottom": 9700000, "partyBottom": 9700000}, {"buildingNo": "6栋", "roomNo": "502", "area": 129.73, "oldPrice": 6881398, "newPrice": 6224262, "innerBottom": 5189453, "partyBottom": 5189453}, {"buildingNo": "6栋", "roomNo": "401", "area": 144.5587, "oldPrice": 7643397, "newPrice": 6431157, "innerBottom": 5361951, "partyBottom": 5361951}, {"buildingNo": "6栋", "roomNo": "301", "area": 144.5587, "oldPrice": 7610726, "newPrice": 6370996, "innerBottom": 5311792, "partyBottom": 5205555}, {"buildingNo": "8栋", "roomNo": "502", "area": 131.1881, "oldPrice": 7612190, "newPrice": 6502945, "innerBottom": 5421804, "partyBottom": 5259149}, {"buildingNo": "8栋", "roomNo": "302", "area": 131.1881, "oldPrice": 7493464, "newPrice": 5802379, "innerBottom": 4837710, "partyBottom": 4599674}, {"buildingNo": "6栋", "roomNo": "402", "area": 129.73, "oldPrice": 6717030, "newPrice": 6075591, "innerBottom": 5065499, "partyBottom": 5065498}, {"buildingNo": "6栋", "roomNo": "302", "area": 129.73, "oldPrice": 6699387, "newPrice": 6059634, "innerBottom": 5052195, "partyBottom": 5052195}, {"buildingNo": "8栋", "roomNo": "402", "area": 131.1881, "oldPrice": 7463816, "newPrice": 5779421, "innerBottom": 4818569, "partyBottom": 4581475}, {"buildingNo": "8栋", "roomNo": "202", "area": 131.1881, "oldPrice": 7359915, "newPrice": 5698969, "innerBottom": 4751492, "partyBottom": 4517698}, {"buildingNo": "7栋", "roomNo": "4701", "area": 144.6496, "oldPrice": 11672470, "newPrice": 11672470, "innerBottom": 10338892, "partyBottom": 10235502}, {"buildingNo": "7栋", "roomNo": "4601", "area": 144.6496, "oldPrice": 11837427, "newPrice": 11837427, "innerBottom": 10485003, "partyBottom": 10380152}, {"buildingNo": "7栋", "roomNo": "4501", "area": 144.6496, "oldPrice": 11705461, "newPrice": 11705461, "innerBottom": 10368114, "partyBottom": 10264432}, {"buildingNo": "7栋", "roomNo": "4401", "area": 144.6496, "oldPrice": 11573496, "newPrice": 11573496, "innerBottom": 10251226, "partyBottom": 10148712}, {"buildingNo": "7栋", "roomNo": "4301", "area": 144.6496, "oldPrice": 11482769, "newPrice": 11482769, "innerBottom": 10170865, "partyBottom": 10069155}, {"buildingNo": "7栋", "roomNo": "4201", "area": 144.6496, "oldPrice": 11350804, "newPrice": 11350804, "innerBottom": 10053976, "partyBottom": 9953435}, {"buildingNo": "7栋", "roomNo": "4101", "area": 144.6496, "oldPrice": 11218838, "newPrice": 11218838, "innerBottom": 9937088, "partyBottom": 9837716}, {"buildingNo": "7栋", "roomNo": "4001", "area": 144.6496, "oldPrice": 11086873, "newPrice": 11086873, "innerBottom": 9820199, "partyBottom": 9721996}, {"buildingNo": "7栋", "roomNo": "3901", "area": 144.6496, "oldPrice": 10954907, "newPrice": 10954907, "innerBottom": 9703310, "partyBottom": 9606276}, {"buildingNo": "7栋", "roomNo": "3801", "area": 144.6496, "oldPrice": 10822941, "newPrice": 10822941, "innerBottom": 9586422, "partyBottom": 9490557}, {"buildingNo": "7栋", "roomNo": "3701", "area": 144.6496, "oldPrice": 10690976, "newPrice": 10690976, "innerBottom": 9469533, "partyBottom": 9374837}, {"buildingNo": "7栋", "roomNo": "3601", "area": 144.6496, "oldPrice": 10559010, "newPrice": 10559010, "innerBottom": 9352645, "partyBottom": 9259117}, {"buildingNo": "7栋", "roomNo": "3501", "area": 144.6496, "oldPrice": 10427044, "newPrice": 9994924, "innerBottom": 8333228, "partyBottom": 7954756}, {"buildingNo": "7栋", "roomNo": "3401", "area": 144.6496, "oldPrice": 10295079, "newPrice": 9899503, "innerBottom": 8253671, "partyBottom": 7854080}, {"buildingNo": "7栋", "roomNo": "3301", "area": 144.6496, "oldPrice": 10204352, "newPrice": 9847455, "innerBottom": 8210276, "partyBottom": 7784865}, {"buildingNo": "7栋", "roomNo": "3201", "area": 144.6496, "oldPrice": 10072387, "newPrice": 9752033, "innerBottom": 8130718, "partyBottom": 7684189}, {"buildingNo": "7栋", "roomNo": "3001", "area": 144.6511, "oldPrice": 9610607, "newPrice": 9483216, "innerBottom": 7906593, "partyBottom": 7331898}, {"buildingNo": "7栋", "roomNo": "2901", "area": 144.6511, "oldPrice": 9478640, "newPrice": 9387793, "innerBottom": 7827035, "partyBottom": 7231221}, {"buildingNo": "7栋", "roomNo": "2801", "area": 144.6511, "oldPrice": 9346673, "newPrice": 9292371, "innerBottom": 7747477, "partyBottom": 7130544}, {"buildingNo": "7栋", "roomNo": "2701", "area": 144.6511, "oldPrice": 9214706, "newPrice": 9196949, "innerBottom": 7667919, "partyBottom": 7029867}, {"buildingNo": "7栋", "roomNo": "2601", "area": 144.6511, "oldPrice": 9082739, "newPrice": 9101526, "innerBottom": 7588361, "partyBottom": 6929190}, {"buildingNo": "7栋", "roomNo": "2501", "area": 144.6511, "oldPrice": 9082739, "newPrice": 9006104, "innerBottom": 7508803, "partyBottom": 6929190}, {"buildingNo": "7栋", "roomNo": "2401", "area": 144.6511, "oldPrice": 8950772, "newPrice": 8910682, "innerBottom": 7429245, "partyBottom": 6828513}, {"buildingNo": "7栋", "roomNo": "2301", "area": 144.6511, "oldPrice": 8860045, "newPrice": 8858634, "innerBottom": 7385850, "partyBottom": 6759297}, {"buildingNo": "7栋", "roomNo": "2201", "area": 144.6511, "oldPrice": 8728078, "newPrice": 8763210, "innerBottom": 7306291, "partyBottom": 6658620}, {"buildingNo": "7栋", "roomNo": "2101", "area": 144.6511, "oldPrice": 8596111, "newPrice": 8667788, "innerBottom": 7226733, "partyBottom": 6557943}, {"buildingNo": "7栋", "roomNo": "2001", "area": 144.6511, "oldPrice": 8464144, "newPrice": 8572365, "innerBottom": 7147175, "partyBottom": 6457266}, {"buildingNo": "7栋", "roomNo": "1901", "area": 144.6511, "oldPrice": 8332177, "newPrice": 8434971, "innerBottom": 7032623, "partyBottom": 6356588}, {"buildingNo": "7栋", "roomNo": "1801", "area": 144.6511, "oldPrice": 7907576, "newPrice": 7907577, "innerBottom": 6592910, "partyBottom": 6395122}, {"buildingNo": "7栋", "roomNo": "1701", "area": 144.6511, "oldPrice": 7862860, "newPrice": 7862861, "innerBottom": 6555629, "partyBottom": 6358959}, {"buildingNo": "7栋", "roomNo": "1601", "area": 144.6511, "oldPrice": 7818145, "newPrice": 7818145, "innerBottom": 6518347, "partyBottom": 6322796}, {"buildingNo": "7栋", "roomNo": "1401", "area": 144.6878, "oldPrice": 7618323, "newPrice": 7618324, "innerBottom": 6351747, "partyBottom": 6288228}, {"buildingNo": "7栋", "roomNo": "1301", "area": 144.6878, "oldPrice": 7618323, "newPrice": 7618324, "innerBottom": 6351747, "partyBottom": 6288228}, {"buildingNo": "7栋", "roomNo": "1201", "area": 144.6878, "oldPrice": 7592029, "newPrice": 7592030, "innerBottom": 6329824, "partyBottom": 6266525}, {"buildingNo": "7栋", "roomNo": "1101", "area": 144.6878, "oldPrice": 7478089, "newPrice": 7478090, "innerBottom": 6234827, "partyBottom": 6172478}, {"buildingNo": "7栋", "roomNo": "1001", "area": 144.6878, "oldPrice": 7403308, "newPrice": 7403309, "innerBottom": 6172479, "partyBottom": 6172478}, {"buildingNo": "7栋", "roomNo": "901", "area": 144.6878, "oldPrice": 7377278, "newPrice": 7377278, "innerBottom": 6150776, "partyBottom": 6150775}, {"buildingNo": "7栋", "roomNo": "801", "area": 144.6878, "oldPrice": 7351247, "newPrice": 7351248, "innerBottom": 6129073, "partyBottom": 6129072}, {"buildingNo": "7栋", "roomNo": "4703", "area": 129.2227, "oldPrice": 8659228, "newPrice": 8659228, "innerBottom": 7669912, "partyBottom": 7593212}, {"buildingNo": "7栋", "roomNo": "4702", "area": 129.4401, "oldPrice": 8526183, "newPrice": 8526183, "innerBottom": 7552068, "partyBottom": 7476546}, {"buildingNo": "7栋", "roomNo": "4602", "area": 129.4401, "oldPrice": 8673795, "newPrice": 8673795, "innerBottom": 7682816, "partyBottom": 7605987}, {"buildingNo": "7栋", "roomNo": "4502", "area": 129.4401, "oldPrice": 8614751, "newPrice": 8614751, "innerBottom": 7630517, "partyBottom": 7554210}, {"buildingNo": "7栋", "roomNo": "4402", "area": 129.4401, "oldPrice": 8555706, "newPrice": 8555706, "innerBottom": 7578218, "partyBottom": 7502434}, {"buildingNo": "7栋", "roomNo": "4302", "area": 129.4401, "oldPrice": 8533564, "newPrice": 8533564, "innerBottom": 7558605, "partyBottom": 7483018}, {"buildingNo": "7栋", "roomNo": "4202", "area": 129.4401, "oldPrice": 8474519, "newPrice": 8474519, "innerBottom": 7506306, "partyBottom": 7431242}, {"buildingNo": "7栋", "roomNo": "4102", "area": 129.4401, "oldPrice": 8415474, "newPrice": 8415474, "innerBottom": 7454007, "partyBottom": 7379466}, {"buildingNo": "7栋", "roomNo": "4603", "area": 129.2227, "oldPrice": 8806592, "newPrice": 8806592, "innerBottom": 7800440, "partyBottom": 7722435}, {"buildingNo": "7栋", "roomNo": "4002", "area": 129.4401, "oldPrice": 8356429, "newPrice": 8356429, "innerBottom": 7401708, "partyBottom": 7327690}, {"buildingNo": "7栋", "roomNo": "3902", "area": 129.4401, "oldPrice": 8297384, "newPrice": 8297384, "innerBottom": 7349409, "partyBottom": 7275914}, {"buildingNo": "7栋", "roomNo": "3802", "area": 129.4401, "oldPrice": 8238339, "newPrice": 8238339, "innerBottom": 7297110, "partyBottom": 7224138}, {"buildingNo": "7栋", "roomNo": "4503", "area": 129.2227, "oldPrice": 8732910, "newPrice": 8732910, "innerBottom": 7735176, "partyBottom": 7657823}, {"buildingNo": "7栋", "roomNo": "4403", "area": 129.2227, "oldPrice": 8659228, "newPrice": 8659228, "innerBottom": 7669912, "partyBottom": 7593212}, {"buildingNo": "7栋", "roomNo": "4303", "area": 129.2227, "oldPrice": 8622386, "newPrice": 8622386, "innerBottom": 7637280, "partyBottom": 7560906}, {"buildingNo": "7栋", "roomNo": "4203", "area": 129.2227, "oldPrice": 8548704, "newPrice": 8548704, "innerBottom": 7572016, "partyBottom": 7496295}, {"buildingNo": "7栋", "roomNo": "3702", "area": 129.4401, "oldPrice": 8179294, "newPrice": 8179294, "innerBottom": 7244811, "partyBottom": 7172362}, {"buildingNo": "7栋", "roomNo": "4103", "area": 129.2227, "oldPrice": 8475022, "newPrice": 8475022, "innerBottom": 7506752, "partyBottom": 7431684}, {"buildingNo": "7栋", "roomNo": "4003", "area": 129.2227, "oldPrice": 8401340, "newPrice": 8401340, "innerBottom": 7441488, "partyBottom": 7367072}, {"buildingNo": "7栋", "roomNo": "3903", "area": 129.2227, "oldPrice": 8327658, "newPrice": 8327658, "innerBottom": 7376224, "partyBottom": 7302461}, {"buildingNo": "7栋", "roomNo": "3602", "area": 129.4401, "oldPrice": 8120250, "newPrice": 8120250, "innerBottom": 7192512, "partyBottom": 7120586}, {"buildingNo": "7栋", "roomNo": "3502", "area": 129.4401, "oldPrice": 8061205, "newPrice": 7494330, "innerBottom": 6248367, "partyBottom": 6149865}, {"buildingNo": "7栋", "roomNo": "3803", "area": 129.2227, "oldPrice": 8253976, "newPrice": 8253976, "innerBottom": 7310960, "partyBottom": 7237850}, {"buildingNo": "7栋", "roomNo": "3402", "area": 129.4401, "oldPrice": 8002160, "newPrice": 7463279, "innerBottom": 6222479, "partyBottom": 6104820}, {"buildingNo": "7栋", "roomNo": "3302", "area": 129.4401, "oldPrice": 7980018, "newPrice": 7471042, "innerBottom": 6228951, "partyBottom": 6087928}, {"buildingNo": "7栋", "roomNo": "3703", "area": 129.2227, "oldPrice": 8180293, "newPrice": 8180293, "innerBottom": 7245696, "partyBottom": 7173238}, {"buildingNo": "7栋", "roomNo": "3202", "area": 129.4401, "oldPrice": 7920973, "newPrice": 7439992, "innerBottom": 6203063, "partyBottom": 6042882}, {"buildingNo": "7栋", "roomNo": "3603", "area": 129.2227, "oldPrice": 8180293, "newPrice": 8180293, "innerBottom": 7245696, "partyBottom": 7173238}, {"buildingNo": "7栋", "roomNo": "3503", "area": 129.2227, "oldPrice": 8106611, "newPrice": 7769175, "innerBottom": 6477518, "partyBottom": 6184505}, {"buildingNo": "7栋", "roomNo": "3002", "area": 129.5985, "oldPrice": 7723756, "newPrice": 7340287, "innerBottom": 6119935, "partyBottom": 5892426}, {"buildingNo": "7栋", "roomNo": "2902", "area": 129.5985, "oldPrice": 7664639, "newPrice": 7309199, "innerBottom": 6094015, "partyBottom": 5847326}, {"buildingNo": "7栋", "roomNo": "2802", "area": 129.5985, "oldPrice": 7605522, "newPrice": 7278110, "innerBottom": 6068095, "partyBottom": 5802226}, {"buildingNo": "7栋", "roomNo": "2702", "area": 129.5985, "oldPrice": 7546405, "newPrice": 7247022, "innerBottom": 6042175, "partyBottom": 5757126}, {"buildingNo": "7栋", "roomNo": "2602", "area": 129.5985, "oldPrice": 7487287, "newPrice": 7215934, "innerBottom": 6016256, "partyBottom": 5712025}, {"buildingNo": "7栋", "roomNo": "2502", "area": 129.5985, "oldPrice": 7487287, "newPrice": 7184846, "innerBottom": 5990336, "partyBottom": 5712025}, {"buildingNo": "7栋", "roomNo": "2402", "area": 129.5985, "oldPrice": 7428170, "newPrice": 7153757, "innerBottom": 5964416, "partyBottom": 5666925}, {"buildingNo": "7栋", "roomNo": "3403", "area": 129.2227, "oldPrice": 8032929, "newPrice": 7707179, "innerBottom": 6425829, "partyBottom": 6128293}, {"buildingNo": "7栋", "roomNo": "2302", "area": 129.5985, "oldPrice": 7406001, "newPrice": 7161529, "innerBottom": 5970896, "partyBottom": 5650012}, {"buildingNo": "7栋", "roomNo": "2202", "area": 129.5985, "oldPrice": 7346884, "newPrice": 7130442, "innerBottom": 5944977, "partyBottom": 5604912}, {"buildingNo": "7栋", "roomNo": "3303", "area": 129.2227, "oldPrice": 7996088, "newPrice": 7683930, "innerBottom": 6406446, "partyBottom": 6100187}, {"buildingNo": "7栋", "roomNo": "2102", "area": 129.5985, "oldPrice": 7287767, "newPrice": 7099353, "innerBottom": 5919057, "partyBottom": 5559812}, {"buildingNo": "7栋", "roomNo": "3203", "area": 129.2227, "oldPrice": 7922406, "newPrice": 7621934, "innerBottom": 6354757, "partyBottom": 6043976}, {"buildingNo": "7栋", "roomNo": "2002", "area": 129.5985, "oldPrice": 7228650, "newPrice": 7068265, "innerBottom": 5893137, "partyBottom": 5514712}, {"buildingNo": "7栋", "roomNo": "1902", "area": 129.5985, "oldPrice": 7169533, "newPrice": 7037176, "innerBottom": 5867217, "partyBottom": 5469611}, {"buildingNo": "7栋", "roomNo": "3003", "area": 129.1245, "oldPrice": 7695507, "newPrice": 7399320, "innerBottom": 6169153, "partyBottom": 5870875}, {"buildingNo": "7栋", "roomNo": "2903", "area": 129.1245, "oldPrice": 7621881, "newPrice": 7337372, "innerBottom": 6117504, "partyBottom": 5814706}, {"buildingNo": "7栋", "roomNo": "1802", "area": 129.5985, "oldPrice": 6828304, "newPrice": 6828305, "innerBottom": 5693072, "partyBottom": 5522278}, {"buildingNo": "7栋", "roomNo": "2803", "area": 129.1245, "oldPrice": 7548255, "newPrice": 7275422, "innerBottom": 6065854, "partyBottom": 5758537}, {"buildingNo": "7栋", "roomNo": "1702", "area": 129.5985, "oldPrice": 6796255, "newPrice": 6796255, "innerBottom": 5666350, "partyBottom": 5496359}, {"buildingNo": "7栋", "roomNo": "1602", "area": 129.5985, "oldPrice": 6764205, "newPrice": 6764206, "innerBottom": 5639629, "partyBottom": 5470439}, {"buildingNo": "7栋", "roomNo": "2703", "area": 129.1245, "oldPrice": 7474628, "newPrice": 7228960, "innerBottom": 6027116, "partyBottom": 5702368}, {"buildingNo": "7栋", "roomNo": "2603", "area": 129.1245, "oldPrice": 7401002, "newPrice": 7182498, "innerBottom": 5988379, "partyBottom": 5646198}, {"buildingNo": "7栋", "roomNo": "2503", "area": 129.1245, "oldPrice": 7401002, "newPrice": 7136037, "innerBottom": 5949642, "partyBottom": 5646198}, {"buildingNo": "7栋", "roomNo": "2403", "area": 129.1245, "oldPrice": 7327376, "newPrice": 7089574, "innerBottom": 5910904, "partyBottom": 5590029}, {"buildingNo": "7栋", "roomNo": "2303", "area": 129.1245, "oldPrice": 7290563, "newPrice": 7081831, "innerBottom": 5904448, "partyBottom": 5561945}, {"buildingNo": "7栋", "roomNo": "1402", "area": 129.693, "oldPrice": 6600962, "newPrice": 6600963, "innerBottom": 5503526, "partyBottom": 5448489}, {"buildingNo": "7栋", "roomNo": "1302", "area": 129.693, "oldPrice": 6608818, "newPrice": 6608819, "innerBottom": 5510076, "partyBottom": 5454974}, {"buildingNo": "7栋", "roomNo": "1202", "area": 129.693, "oldPrice": 6585249, "newPrice": 6585249, "innerBottom": 5490425, "partyBottom": 5435520}, {"buildingNo": "7栋", "roomNo": "2203", "area": 129.1245, "oldPrice": 7216937, "newPrice": 7035370, "innerBottom": 5865711, "partyBottom": 5505776}, {"buildingNo": "7栋", "roomNo": "2103", "area": 129.1245, "oldPrice": 7143311, "newPrice": 6988907, "innerBottom": 5826973, "partyBottom": 5449606}, {"buildingNo": "7栋", "roomNo": "1102", "area": 129.693, "oldPrice": 6483117, "newPrice": 6483118, "innerBottom": 5405273, "partyBottom": 5351220}, {"buildingNo": "7栋", "roomNo": "2003", "area": 129.1245, "oldPrice": 7069684, "newPrice": 6942446, "innerBottom": 5788236, "partyBottom": 5393437}, {"buildingNo": "7栋", "roomNo": "1002", "area": 129.693, "oldPrice": 6418286, "newPrice": 6418287, "innerBottom": 5351221, "partyBottom": 5351220}, {"buildingNo": "7栋", "roomNo": "1903", "area": 129.1245, "oldPrice": 6996058, "newPrice": 6895984, "innerBottom": 5749499, "partyBottom": 5337268}, {"buildingNo": "7栋", "roomNo": "1803", "area": 129.1245, "oldPrice": 6627701, "newPrice": 6627702, "innerBottom": 5525820, "partyBottom": 5360044}, {"buildingNo": "7栋", "roomNo": "1703", "area": 129.1245, "oldPrice": 6603752, "newPrice": 6603753, "innerBottom": 5505852, "partyBottom": 5340675}, {"buildingNo": "7栋", "roomNo": "1603", "area": 129.1245, "oldPrice": 6579802, "newPrice": 6579803, "innerBottom": 5485884, "partyBottom": 5321307}, {"buildingNo": "7栋", "roomNo": "1403", "area": 129.219, "oldPrice": 6428113, "newPrice": 6428113, "innerBottom": 5359413, "partyBottom": 5305818}, {"buildingNo": "7栋", "roomNo": "1303", "area": 129.219, "oldPrice": 6443768, "newPrice": 6443769, "innerBottom": 5372466, "partyBottom": 5318740}, {"buildingNo": "7栋", "roomNo": "1203", "area": 129.219, "oldPrice": 6420285, "newPrice": 6420285, "innerBottom": 5352887, "partyBottom": 5299357}, {"buildingNo": "7栋", "roomNo": "1103", "area": 129.219, "oldPrice": 6396802, "newPrice": 6396803, "innerBottom": 5333309, "partyBottom": 5279974}, {"buildingNo": "7栋", "roomNo": "1003", "area": 129.219, "oldPrice": 6332834, "newPrice": 6332834, "innerBottom": 5279975, "partyBottom": 5279974}, {"buildingNo": "7栋", "roomNo": "902", "area": 129.693, "oldPrice": 6394953, "newPrice": 6394954, "innerBottom": 5331767, "partyBottom": 5331766}, {"buildingNo": "7栋", "roomNo": "903", "area": 129.219, "oldPrice": 6309586, "newPrice": 6309587, "innerBottom": 5260593, "partyBottom": 5260592}, {"buildingNo": "7栋", "roomNo": "802", "area": 129.693, "oldPrice": 6371620, "newPrice": 6371621, "innerBottom": 5312313, "partyBottom": 5312312}, {"buildingNo": "7栋", "roomNo": "803", "area": 129.219, "oldPrice": 6286338, "newPrice": 6286339, "innerBottom": 5241210, "partyBottom": 5241209}, {"buildingNo": "7栋", "roomNo": "4704", "area": 144.6309, "oldPrice": 10549398, "newPrice": 10549398, "innerBottom": 9344131, "partyBottom": 9250689}, {"buildingNo": "7栋", "roomNo": "4604", "area": 144.6309, "oldPrice": 10714334, "newPrice": 10714334, "innerBottom": 9490223, "partyBottom": 9395320}, {"buildingNo": "7栋", "roomNo": "4504", "area": 144.6309, "oldPrice": 10615373, "newPrice": 10615373, "innerBottom": 9402568, "partyBottom": 9308541}, {"buildingNo": "7栋", "roomNo": "4404", "area": 144.6309, "oldPrice": 10516411, "newPrice": 10516411, "innerBottom": 9314913, "partyBottom": 9221763}, {"buildingNo": "7栋", "roomNo": "4304", "area": 144.6309, "oldPrice": 10458684, "newPrice": 10458684, "innerBottom": 9263781, "partyBottom": 9171142}, {"buildingNo": "7栋", "roomNo": "4204", "area": 144.6309, "oldPrice": 10359722, "newPrice": 10359722, "innerBottom": 9176126, "partyBottom": 9084363}, {"buildingNo": "7栋", "roomNo": "4104", "area": 144.6309, "oldPrice": 10260761, "newPrice": 10260761, "innerBottom": 9088470, "partyBottom": 8997585}, {"buildingNo": "7栋", "roomNo": "4004", "area": 144.6309, "oldPrice": 10161799, "newPrice": 10161799, "innerBottom": 9000815, "partyBottom": 8910806}, {"buildingNo": "7栋", "roomNo": "3904", "area": 144.6309, "oldPrice": 10062838, "newPrice": 10062838, "innerBottom": 8913160, "partyBottom": 8824028}, {"buildingNo": "7栋", "roomNo": "3804", "area": 144.6309, "oldPrice": 9963877, "newPrice": 9963877, "innerBottom": 8825505, "partyBottom": 8737249}, {"buildingNo": "7栋", "roomNo": "3704", "area": 144.6309, "oldPrice": 9864915, "newPrice": 9864915, "innerBottom": 8737850, "partyBottom": 8650471}, {"buildingNo": "7栋", "roomNo": "3604", "area": 144.6309, "oldPrice": 9864915, "newPrice": 9864915, "innerBottom": 8737850, "partyBottom": 8650471}, {"buildingNo": "7栋", "roomNo": "3504", "area": 144.6309, "oldPrice": 9765954, "newPrice": 9217690, "innerBottom": 7685212, "partyBottom": 7450412}, {"buildingNo": "7栋", "roomNo": "3404", "area": 144.6309, "oldPrice": 9666992, "newPrice": 9148302, "innerBottom": 7627360, "partyBottom": 7374915}, {"buildingNo": "7栋", "roomNo": "3304", "area": 144.6309, "oldPrice": 9609265, "newPrice": 9122281, "innerBottom": 7605665, "partyBottom": 7330875}, {"buildingNo": "7栋", "roomNo": "3204", "area": 144.6309, "oldPrice": 9510303, "newPrice": 9052893, "innerBottom": 7547813, "partyBottom": 7255377}, {"buildingNo": "7栋", "roomNo": "3004", "area": 144.6135, "oldPrice": 9080378, "newPrice": 8722248, "innerBottom": 7272139, "partyBottom": 6927389}, {"buildingNo": "7栋", "roomNo": "2904", "area": 144.6135, "oldPrice": 8981428, "newPrice": 8652868, "innerBottom": 7214294, "partyBottom": 6851900}, {"buildingNo": "7栋", "roomNo": "2804", "area": 144.6135, "oldPrice": 8882479, "newPrice": 8583487, "innerBottom": 7156448, "partyBottom": 6776412}, {"buildingNo": "7栋", "roomNo": "2704", "area": 144.6135, "oldPrice": 8783529, "newPrice": 8514108, "innerBottom": 7098603, "partyBottom": 6700924}, {"buildingNo": "7栋", "roomNo": "2604", "area": 144.6135, "oldPrice": 8684580, "newPrice": 8444727, "innerBottom": 7040757, "partyBottom": 6625436}, {"buildingNo": "7栋", "roomNo": "2504", "area": 144.6135, "oldPrice": 8684580, "newPrice": 8375347, "innerBottom": 6982912, "partyBottom": 6625436}, {"buildingNo": "7栋", "roomNo": "2404", "area": 144.6135, "oldPrice": 8585630, "newPrice": 8305968, "innerBottom": 6925067, "partyBottom": 6549947}, {"buildingNo": "7栋", "roomNo": "2304", "area": 144.6135, "oldPrice": 8527910, "newPrice": 8279950, "innerBottom": 6903375, "partyBottom": 6505913}, {"buildingNo": "7栋", "roomNo": "2204", "area": 144.6135, "oldPrice": 8428960, "newPrice": 8210569, "innerBottom": 6845529, "partyBottom": 6430424}, {"buildingNo": "7栋", "roomNo": "2104", "area": 144.6135, "oldPrice": 8330011, "newPrice": 8141190, "innerBottom": 6787684, "partyBottom": 6354936}, {"buildingNo": "7栋", "roomNo": "2004", "area": 144.6135, "oldPrice": 8231061, "newPrice": 8071809, "innerBottom": 6729838, "partyBottom": 6279448}, {"buildingNo": "7栋", "roomNo": "1904", "area": 144.6135, "oldPrice": 8132112, "newPrice": 8002429, "innerBottom": 6671993, "partyBottom": 6203960}, {"buildingNo": "7栋", "roomNo": "1804", "area": 144.6135, "oldPrice": 7726706, "newPrice": 7726706, "innerBottom": 6442110, "partyBottom": 6248846}, {"buildingNo": "7栋", "roomNo": "1704", "area": 144.6135, "oldPrice": 7682002, "newPrice": 7682003, "innerBottom": 6404839, "partyBottom": 6212692}, {"buildingNo": "7栋", "roomNo": "1604", "area": 144.6135, "oldPrice": 7637298, "newPrice": 7637299, "innerBottom": 6367567, "partyBottom": 6176539}, {"buildingNo": "7栋", "roomNo": "1404", "area": 144.6313, "oldPrice": 7440124, "newPrice": 7440125, "innerBottom": 6203174, "partyBottom": 6141141}, {"buildingNo": "7栋", "roomNo": "1304", "area": 144.6313, "oldPrice": 7440124, "newPrice": 7440125, "innerBottom": 6203174, "partyBottom": 6141141}, {"buildingNo": "7栋", "roomNo": "1204", "area": 144.6313, "oldPrice": 7413841, "newPrice": 7413841, "innerBottom": 6181260, "partyBottom": 6119447}, {"buildingNo": "7栋", "roomNo": "1104", "area": 144.6313, "oldPrice": 7299945, "newPrice": 7299945, "innerBottom": 6086300, "partyBottom": 6025436}, {"buildingNo": "7栋", "roomNo": "1004", "area": 144.6313, "oldPrice": 7226946, "newPrice": 7226946, "innerBottom": 6025437, "partyBottom": 6025436}, {"buildingNo": "7栋", "roomNo": "904", "area": 144.6313, "oldPrice": 7200925, "newPrice": 7200926, "innerBottom": 6003743, "partyBottom": 6003742}, {"buildingNo": "7栋", "roomNo": "804", "area": 144.6313, "oldPrice": 7174904, "newPrice": 7174905, "innerBottom": 5982048, "partyBottom": 5982047}, {"buildingNo": "7栋", "roomNo": "701", "area": 144.6878, "oldPrice": 7325216, "newPrice": 7325216, "innerBottom": 6107369, "partyBottom": 6107368}, {"buildingNo": "7栋", "roomNo": "702", "area": 129.693, "oldPrice": 6348287, "newPrice": 6348287, "innerBottom": 5292859, "partyBottom": 5292858}, {"buildingNo": "7栋", "roomNo": "703", "area": 129.219, "oldPrice": 6263091, "newPrice": 6263091, "innerBottom": 5221827, "partyBottom": 5221826}, {"buildingNo": "7栋", "roomNo": "704", "area": 144.6313, "oldPrice": 7148884, "newPrice": 7148884, "innerBottom": 5960353, "partyBottom": 5960352}, {"buildingNo": "7栋", "roomNo": "601", "area": 144.6878, "oldPrice": 7299185, "newPrice": 7299185, "innerBottom": 6085666, "partyBottom": 6085665}, {"buildingNo": "7栋", "roomNo": "602", "area": 129.693, "oldPrice": 6324953, "newPrice": 6324954, "innerBottom": 5273405, "partyBottom": 5273404}, {"buildingNo": "7栋", "roomNo": "603", "area": 129.219, "oldPrice": 6239843, "newPrice": 6239843, "innerBottom": 5202444, "partyBottom": 5202443}, {"buildingNo": "7栋", "roomNo": "604", "area": 144.6313, "oldPrice": 7122863, "newPrice": 7122864, "innerBottom": 5938659, "partyBottom": 5938658}, {"buildingNo": "7栋", "roomNo": "501", "area": 144.6878, "oldPrice": 7273154, "newPrice": 7273154, "innerBottom": 6063963, "partyBottom": 6063962}, {"buildingNo": "7栋", "roomNo": "502", "area": 129.693, "oldPrice": 6301620, "newPrice": 6301621, "innerBottom": 5253951, "partyBottom": 5253950}, {"buildingNo": "7栋", "roomNo": "503", "area": 129.219, "oldPrice": 6216595, "newPrice": 6216595, "innerBottom": 5183061, "partyBottom": 5183060}, {"buildingNo": "7栋", "roomNo": "504", "area": 144.6313, "oldPrice": 7096842, "newPrice": 7096843, "innerBottom": 5916964, "partyBottom": 5916963}, {"buildingNo": "7栋", "roomNo": "401", "area": 144.6878, "oldPrice": 7177707, "newPrice": 7177708, "innerBottom": 5984385, "partyBottom": 5984384}, {"buildingNo": "7栋", "roomNo": "402", "area": 129.693, "oldPrice": 6099399, "newPrice": 6099400, "innerBottom": 5085350, "partyBottom": 5085349}, {"buildingNo": "7栋", "roomNo": "403", "area": 129.219, "oldPrice": 6015113, "newPrice": 6015113, "innerBottom": 5015076, "partyBottom": 5015075}, {"buildingNo": "7栋", "roomNo": "404", "area": 144.6313, "oldPrice": 7001433, "newPrice": 7001434, "innerBottom": 5837417, "partyBottom": 5837416}, {"buildingNo": "7栋", "roomNo": "301", "area": 144.6878, "oldPrice": 7125645, "newPrice": 7125647, "innerBottom": 5940979, "partyBottom": 5940978}, {"buildingNo": "7栋", "roomNo": "302", "area": 129.693, "oldPrice": 6052733, "newPrice": 6052733, "innerBottom": 5046442, "partyBottom": 5046441}, {"buildingNo": "7栋", "roomNo": "303", "area": 129.219, "oldPrice": 5968617, "newPrice": 5968618, "innerBottom": 4976311, "partyBottom": 4976310}, {"buildingNo": "7栋", "roomNo": "304", "area": 144.6313, "oldPrice": 6949391, "newPrice": 6949391, "innerBottom": 5794027, "partyBottom": 5794026}, {"buildingNo": "7栋", "roomNo": "201", "area": 144.6878, "oldPrice": 7056230, "newPrice": 7056230, "innerBottom": 5883103, "partyBottom": 5883102}, {"buildingNo": "7栋", "roomNo": "202", "area": 129.6535, "oldPrice": 5988687, "newPrice": 5988688, "innerBottom": 4993044, "partyBottom": 4993043}, {"buildingNo": "7栋", "roomNo": "203", "area": 129.1795, "oldPrice": 5904817, "newPrice": 5904818, "innerBottom": 4923118, "partyBottom": 4923117}, {"buildingNo": "7栋", "roomNo": "204", "area": 144.6313, "oldPrice": 6880003, "newPrice": 6880003, "innerBottom": 5736175, "partyBottom": 5736174}];
+    const OPENING_DISCOUNT = [0.98, 0.98, 0.98, 0.98, 0.97, 0.99];
+    const OLD_EXTRA = [0.99];
+    const NEW_BELOW18_EXTRA = [0.99, 0.99, 0.98, 0.98];
+
+    const buildingNoEl = document.getElementById('buildingNo');
+    const roomNoEl = document.getElementById('roomNo');
+    const highNetDiscountEl = document.getElementById('highNetDiscount');
+    const specialDiscountEl = document.getElementById('specialDiscount');
+    const channelDiscountEl = document.getElementById('channelDiscount');
+    const giftDeductionEl = document.getElementById('giftDeduction');
+    const compare1BuildingEl = document.getElementById('compare1Building');
+    const compare1RoomEl = document.getElementById('compare1Room');
+    const compare2BuildingEl = document.getElementById('compare2Building');
+    const compare2RoomEl = document.getElementById('compare2Room');
+    const compare3BuildingEl = document.getElementById('compare3Building');
+    const compare3RoomEl = document.getElementById('compare3Room');
+    const generateBtn = document.getElementById('generateBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const compareBtn = document.getElementById('compareBtn');
+    const resultContent = document.getElementById('resultContent');
+    const compareContent = document.getElementById('compareContent');
+
+    function fmtMoney(n) {
+      return Number(Math.round(n)).toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+    }
+    function fmtPrice(n) {
+      return fmtMoney(n) + '元';
+    }
+    function fmtArea(n) {
+      return Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + '㎡';
+    }
+    function fmtUnit(n) {
+      return Number(Math.round(n)).toLocaleString('zh-CN', { maximumFractionDigits: 0 }) + '元/㎡';
+    }
+    function fmtWanDelta(n) {
+      const wan = Number(n) / 10000;
+      return `${wan.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}万`;
+    }
+    function fmtReachRatio(price, partyBottom) {
+      if (!partyBottom || Number(partyBottom) === 0) return '-';
+      const ratio = Number(partyBottom) / Number(price) * 100;
+      return `${ratio.toLocaleString('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+    }
+    function fmtAreaInt(n) {
+      return `${Number(Math.round(n)).toLocaleString('zh-CN', { maximumFractionDigits: 0 })}㎡`;
+    }
+    function fmtWanPrice(n) {
+      return `${(Number(n) / 10000).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}万`;
+    }
+    function fmtWanUnit(n) {
+      return `${(Number(n) / 10000).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}万/㎡`;
+    }
+    function fmtWanNumber(n) {
+      return (Number(n) / 10000).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtWanUnitNumber(n) {
+      return (Number(n) / 10000).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function product(arr) {
+      return arr.reduce((acc, item) => acc * item, 1);
+    }
+    function normalizeBuildingNo(value) {
+      const raw = String(value).trim();
+      if (!raw) return '';
+      return raw.endsWith('栋') ? raw : `${raw}栋`;
+    }
+    function findRoom(buildingNo, roomNo) {
+      return BASE_TABLE.find(item =>
+        item.buildingNo.trim().toLowerCase() === buildingNo.trim().toLowerCase() &&
+        item.roomNo.trim().toLowerCase() === roomNo.trim().toLowerCase()
+      );
+    }
+    function extractFloor(roomNo) {
+      const value = String(roomNo).trim();
+      if (!value) return null;
+      if (value.length >= 4) return Number(value.slice(0, 2));
+      if (value.length === 3) return Number(value.slice(0, 1));
+      if (value.length === 2) return Number(value.slice(0, 1));
+      return null;
+    }
+    function normalizeDiscountInput(value) {
+      const num = Number(value);
+      if (Number.isNaN(num) || num === 0) return 1;
+      if (num >= 1) return num / 100;
+      return num;
+    }
+    function rawDiscountExists(value) {
+      const num = Number(value);
+      return !(Number.isNaN(num) || num === 0);
+    }
+    function fmtFixedFactor(n) {
+      return Number(n).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+    }
+    function buildDiscountGroupText() {
+      return OPENING_DISCOUNT.map(fmtFixedFactor).join(' × ');
+    }
+    function buildFixedLabel(arr, openingCount) {
+      const opening = '开盘折扣组';
+      const rest = arr.slice(openingCount).map(fmtFixedFactor);
+      if (!rest.length) return opening;
+      return `${opening} × ${rest.join(' × ')}`;
+    }
+    function getNewFixedArr(roomData) {
+      const floor = extractFloor(roomData.roomNo);
+      const building = roomData.buildingNo;
+      if (building === '7栋') {
+        if ((floor !== null && floor <= 18) || (floor !== null && floor >= 19 && floor <= 35)) {
+          return [...OPENING_DISCOUNT, ...NEW_BELOW18_EXTRA];
+        }
+        return [...OPENING_DISCOUNT];
+      }
+      return floor !== null && floor > 18 ? [...OPENING_DISCOUNT] : [...OPENING_DISCOUNT, ...NEW_BELOW18_EXTRA];
+    }
+    function getNewFixedArrNoDirector(roomData) {
+      const floor = extractFloor(roomData.roomNo);
+      const building = roomData.buildingNo;
+      if (building === '7栋') {
+        if ((floor !== null && floor <= 18) || (floor !== null && floor >= 19 && floor <= 35)) {
+          return [...OPENING_DISCOUNT, 0.99, 0.98, 0.98];
+        }
+        return [...OPENING_DISCOUNT];
+      }
+      return floor !== null && floor > 18 ? [...OPENING_DISCOUNT] : [...OPENING_DISCOUNT, 0.99, 0.98, 0.98];
+    }
+    function calculatePrice(facePrice, fixedArr, highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan, includeSpecial) {
+      let result = facePrice * product(fixedArr);
+      result *= normalizeDiscountInput(highNetDiscountRaw);
+      if (includeSpecial) result *= normalizeDiscountInput(specialDiscountRaw);
+      result *= normalizeDiscountInput(channelDiscountRaw);
+      result -= Number(giftDeductionWan || 0) * 10000;
+      return Math.round(result);
+    }
+    function formulaText(label, facePrice, fixedArr, highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan, includeSpecial, openingCount) {
+      const parts = [fmtMoney(facePrice), buildFixedLabel(fixedArr, openingCount)];
+      if (rawDiscountExists(highNetDiscountRaw)) parts.push(`${normalizeDiscountInput(highNetDiscountRaw).toFixed(2)}（高净值）`);
+      if (includeSpecial && rawDiscountExists(specialDiscountRaw)) parts.push(`${normalizeDiscountInput(specialDiscountRaw).toFixed(2)}（特惠折扣，仅限老面价）`);
+      if (rawDiscountExists(channelDiscountRaw)) parts.push(`${normalizeDiscountInput(channelDiscountRaw).toFixed(2)}（渠道折算）`);
+      let text = parts.join(' × ');
+      if (Number(giftDeductionWan) !== 0) text += ` - ${giftDeductionWan}万（赠送折扣）`;
+      return text;
+    }
+    function getQuoteData(roomData, highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan) {
+      const floor = extractFloor(roomData.roomNo);
+      const isSeven = roomData.buildingNo === '7栋';
+      const isAbove18 = floor !== null && floor > 18;
+      const isSevenOldLow = isSeven && floor !== null && floor <= 18;
+      const isSevenOldMid = isSeven && floor !== null && floor >= 19 && floor <= 35;
+      const isSevenOldHigh = isSeven && floor !== null && floor > 35;
+
+      let oldFixedArr;
+      if (isSevenOldLow) {
+        oldFixedArr = [...OPENING_DISCOUNT, ...NEW_BELOW18_EXTRA];
+      } else if (isSevenOldMid || isSevenOldHigh) {
+        oldFixedArr = [...OPENING_DISCOUNT];
+      } else {
+        oldFixedArr = [...OPENING_DISCOUNT, ...OLD_EXTRA];
+      }
+
+      const newFixedArr = getNewFixedArr(roomData);
+      const newFixedArrNoDirector = getNewFixedArrNoDirector(roomData);
+
+      const oldHighNetRaw = isSevenOldMid ? 98 : highNetDiscountRaw;
+      const oldGiftDeductionWan = isSevenOldMid ? 20 : giftDeductionWan;
+
+      const oldPrice = calculatePrice(roomData.oldPrice, oldFixedArr, oldHighNetRaw, specialDiscountRaw, channelDiscountRaw, oldGiftDeductionWan, true);
+      const newPrice = calculatePrice(roomData.newPrice, newFixedArr, highNetDiscountRaw, 0, channelDiscountRaw, giftDeductionWan, false);
+      const newPriceNoDirector = JSON.stringify(newFixedArr) === JSON.stringify(newFixedArrNoDirector) ? null : calculatePrice(roomData.newPrice, newFixedArrNoDirector, highNetDiscountRaw, 0, channelDiscountRaw, giftDeductionWan, false);
+
+      const oldFormula = formulaText('老面价', roomData.oldPrice, oldFixedArr, oldHighNetRaw, specialDiscountRaw, channelDiscountRaw, oldGiftDeductionWan, true, OPENING_DISCOUNT.length);
+      const newFormula = formulaText('新面价', roomData.newPrice, newFixedArr, highNetDiscountRaw, 0, channelDiscountRaw, giftDeductionWan, false, OPENING_DISCOUNT.length);
+      const newFormulaNoDirector = newPriceNoDirector === null ? null : formulaText('新面价', roomData.newPrice, newFixedArrNoDirector, highNetDiscountRaw, 0, channelDiscountRaw, giftDeductionWan, false, OPENING_DISCOUNT.length);
+
+      const oldUnit = Math.round(oldPrice / roomData.area);
+      const newUnit = Math.round(newPrice / roomData.area);
+      const newNoDirectorUnit = newPriceNoDirector === null ? null : Math.round(newPriceNoDirector / roomData.area);
+      const partyUnit = Math.round(roomData.partyBottom / roomData.area);
+      const oldPremium = oldPrice - roomData.partyBottom;
+      const newPremium = newPrice - roomData.partyBottom;
+      const newNoDirectorPremium = newPriceNoDirector === null ? null : newPriceNoDirector - roomData.partyBottom;
+      const validationDiff = Math.round(roomData.newPrice * product(newFixedArr)) - roomData.innerBottom;
+
+      return {
+        floor, isAbove18, isSeven, isSevenOldLow, isSevenOldMid, isSevenOldHigh, oldPrice, newPrice, newPriceNoDirector, oldFormula, newFormula, newFormulaNoDirector,
+        oldUnit, newUnit, newNoDirectorUnit, partyUnit, oldPremium, newPremium, newNoDirectorPremium, validationDiff,
+        oldHighNetRaw, oldGiftDeductionWan
+      };
+    }
+    function buildBlock(title, formula, price, unit, premium, partyBottom) {
+      return `
+        <div class="blockline"><strong>${title}</strong><br>${formula} = ${fmtPrice(price)}</div>
+        <div class="pricebox">${title}：${fmtPrice(price)} ｜ 单价：${fmtUnit(unit)} ｜ 亏损：${fmtWanDelta(premium)} ｜ 亏损率：${fmtReachRatio(price, partyBottom)}</div>
+      `;
+    }
+    function generate() {
+      const buildingNo = normalizeBuildingNo(buildingNoEl.value);
+      const roomNo = String(roomNoEl.value).trim();
+      const highNetDiscountRaw = Number(highNetDiscountEl.value);
+      const specialDiscountRaw = Number(specialDiscountEl.value);
+      const channelDiscountRaw = Number(channelDiscountEl.value);
+      const giftDeductionWan = Number(giftDeductionEl.value);
+
+      if (!buildingNo || !roomNo) {
+        resultContent.innerHTML = '<div class="muted">请输入楼栋和房号后再生成。</div>';
+        return;
+      }
+      if ([highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan].some(v => Number.isNaN(v))) {
+        resultContent.innerHTML = '<div class="muted">折扣输入有误，请检查。</div>';
+        return;
+      }
+
+      const roomData = findRoom(buildingNo, roomNo);
+      if (!roomData) {
+        resultContent.innerHTML = `<div class="muted">未找到 ${buildingNo}${roomNo} 对应数据。</div>`;
+        return;
+      }
+      const q = getQuoteData(roomData, highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan);
+      const topLine = `
+        <div class="card">
+          <div class="topline">
+            <span>楼栋：${roomData.buildingNo}</span>
+            <span>房号：${roomData.roomNo}</span>
+            <span>楼层：${q.floor ?? '-'}</span>
+            <span>面积：${fmtArea(roomData.area)}</span>
+            <span>老面价：${fmtPrice(roomData.oldPrice)}</span>
+            <span>新面价：${fmtPrice(roomData.newPrice)}</span>
+            <span>党委会底价：${fmtPrice(roomData.partyBottom)}</span>
+            <span>党委会单价：${fmtUnit(q.partyUnit)}</span>
+          </div>
+        </div>
+      `;
+      resultContent.innerHTML = topLine +
+        buildBlock('老底价', q.oldFormula, q.oldPrice, q.oldUnit, q.oldPremium, roomData.partyBottom) +
+        buildBlock('新底价', q.newFormula, q.newPrice, q.newUnit, q.newPremium, roomData.partyBottom) +
+        (q.newPriceNoDirector === null ? '' : buildBlock('新底价（不含总监折扣）', q.newFormulaNoDirector, q.newPriceNoDirector, q.newNoDirectorUnit, q.newNoDirectorPremium, roomData.partyBottom));
+    }
+    function getCompareItem(buildingValue, roomValue, highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan) {
+      const buildingNo = normalizeBuildingNo(buildingValue);
+      const roomNo = String(roomValue).trim();
+      if (!buildingNo || !roomNo) return null;
+      const roomData = findRoom(buildingNo, roomNo);
+      if (!roomData) return { buildingNo, roomNo, missing: true };
+      const q = getQuoteData(roomData, highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan);
+      return { roomData, q, missing: false };
+    }
+    function generateCompare() {
+      const highNetDiscountRaw = Number(highNetDiscountEl.value);
+      const specialDiscountRaw = Number(specialDiscountEl.value);
+      const channelDiscountRaw = Number(channelDiscountEl.value);
+      const giftDeductionWan = Number(giftDeductionEl.value);
+      const items = [
+        getCompareItem(compare1BuildingEl.value, compare1RoomEl.value, highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan),
+        getCompareItem(compare2BuildingEl.value, compare2RoomEl.value, highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan),
+        getCompareItem(compare3BuildingEl.value, compare3RoomEl.value, highNetDiscountRaw, specialDiscountRaw, channelDiscountRaw, giftDeductionWan)
+      ].filter(Boolean);
+      if (!items.length) {
+        compareContent.innerHTML = '请输入至少 1 套房号。';
+        return;
+      }
+      const rows = items.map(item => {
+        if (item.missing) {
+          return `<tr><td>${item.buildingNo}</td><td>${item.roomNo}</td><td colspan="8">未找到对应数据</td></tr>`;
+        }
+        const d = item.roomData;
+        const q = item.q;
+        const discountAmount = q.oldPrice - q.newPrice;
+        return `<tr>
+          <td>${d.buildingNo}</td>
+          <td>${d.roomNo}</td>
+          <td>${fmtAreaInt(d.area)}</td>
+          <td>${fmtWanNumber(q.oldPrice)}</td>
+          <td>${fmtWanUnitNumber(q.oldUnit)}</td>
+          <td>${fmtWanNumber(q.newPrice)}</td>
+          <td>${fmtWanUnitNumber(q.newUnit)}</td>
+          <td>${q.newPriceNoDirector === null ? '-' : fmtWanNumber(q.newPriceNoDirector)}</td>
+          <td>${fmtWanNumber(discountAmount)}</td>
+        </tr>`;
+      }).join('');
+      compareContent.innerHTML = `<table>
+        <thead>
+          <tr>
+            <th>楼栋</th><th>房号</th><th>面积</th><th>老底价（万）</th><th>老单价（万/㎡）</th><th>新底价（万）</th><th>新单价（万/㎡）</th><th>新底价*（万）</th><th>优惠金额（万）</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table><div class="muted" style="margin-top:6px;">* 代表未释放总监折扣</div>`;
+    }
+    function resetAll() {
+      buildingNoEl.value = '';
+      roomNoEl.value = '';
+      highNetDiscountEl.value = '0';
+      specialDiscountEl.value = '0';
+      channelDiscountEl.value = '0';
+      giftDeductionEl.value = '0';
+      compare1BuildingEl.value = '';
+      compare1RoomEl.value = '';
+      compare2BuildingEl.value = '';
+      compare2RoomEl.value = '';
+      compare3BuildingEl.value = '';
+      compare3RoomEl.value = '';
+      resultContent.innerHTML = '<div class="muted">点击“生成底价”后，这里会显示面积、面价、底价、单价、党委会底价与亏损。</div>';
+      compareContent.innerHTML = '输入房号后可横向比较最多 3 套房的面积、老底价、新底价、单价和优惠金额。';
+    }
+    generateBtn.addEventListener('click', generate);
+    resetBtn.addEventListener('click', resetAll);
+    compareBtn.addEventListener('click', generateCompare);
+    resetAll();
+  </script>
+</body>
+</html>
